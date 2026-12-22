@@ -1,0 +1,9 @@
+{
+  "crons": [
+    {"path": "/api/cron/expiry", "schedule": "3,18,33,48 * * * *"},
+    {"path": "/api/cron/nudge", "schedule": "8,38 * * * *"},
+    {"path": "/api/cron/pass-expiry", "schedule": "23 * * * *"},
+    {"path": "/api/cron/played", "schedule": "30 5 * * *"},
+    {"path": "/api/cron/played-now", "schedule": "*/5 * * * *"}
+  ]
+}

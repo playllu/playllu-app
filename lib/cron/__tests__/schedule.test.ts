@@ -5,8 +5,12 @@ import { describe, expect, it } from "vitest";
  * WHAT RUNS, AND HOW OFTEN (2026-12-01, the owner: "now that we have paid
  * vercel, we should be able to do these cronjobs much more frequently than
  * once in 24hrs", and "no day-before reminder is necessary").
+ *
+ * IN `vercel.crons.json` UNTIL LAUNCH. This repository deploys previews on a free
+ * Vercel plan, which refuses jobs that run more than daily, and a preview must
+ * send nothing. At launch, on a paid plan, `crons` goes back into `vercel.json`.
  */
-const crons = (JSON.parse(readFileSync("vercel.json", "utf8")) as { crons: { path: string; schedule: string }[] })
+const crons = (JSON.parse(readFileSync("vercel.crons.json", "utf8")) as { crons: { path: string; schedule: string }[] })
   .crons;
 const scheduleOf = (path: string) => crons.find((cron) => cron.path === path)?.schedule;
 
