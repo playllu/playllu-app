@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isPlayllu } from "@/lib/brand";
+import { bridgePlan, hasSessionCookie } from "@/lib/bridge/plan";
 import { CITY_COOKIE, cityForward, liveCitySlugs } from "@/lib/cities/forward";
 import { legacyHostRedirect } from "@/lib/legacyHost";
 
@@ -35,18 +36,6 @@ export default async function proxy(request: NextRequest) {
   );
   if (forward) return NextResponse.redirect(forward, 308);
 
-  // Playllu: someone whose city we know goes straight to its games. Temporary
-  // (307), because which city that is can change.
-  if (isPlayllu()) {
-    const remembered = request.cookies.get(CITY_COOKIE)?.value;
-    const carriesCredential = CREDENTIAL_PARAMS.some((p) => url.searchParams.has(p));
-    const target =
-      remembered && !carriesCredential
-        ? cityForward(url.pathname, url.searchParams, remembered, await liveCitySlugs())
-        : null;
-    if (target) return NextResponse.redirect(new URL(target, url.origin), 307);
-  }
-
   /*
    * Supabase validates `emailRedirectTo` against the project's redirect
    * allow-list and, on a miss, SILENTLY falls back to the project Site URL
@@ -75,6 +64,37 @@ export default async function proxy(request: NextRequest) {
     }
 
     return NextResponse.redirect(callback);
+  }
+
+  // Below here no sign-in credential is in the address, so forwarding loses nothing.
+
+  // Between our own addresses: the old one, and a city's short one.
+  const plan = bridgePlan(
+    {
+      host: request.headers.get("host"),
+      method: request.method,
+      pathname: url.pathname,
+      search: url.search,
+      hasSession: hasSessionCookie(request.cookies.getAll().map((cookie) => cookie.name)),
+    },
+    { site: process.env.NEXT_PUBLIC_SITE_URL, oldHosts: process.env.BRIDGE_HOSTS },
+  );
+  if (plan?.kind === "redirect") return NextResponse.redirect(plan.url, 307);
+  if (plan?.kind === "handoff") {
+    // On the host the browser used, or it would not send this address's cookies.
+    const out = new URL(`${url.protocol}//${request.headers.get("host")}/bridge/out`);
+    out.searchParams.set("next", plan.next);
+    return NextResponse.redirect(out, 307);
+  }
+
+  // Playllu: someone whose city we know goes straight to its games. Temporary
+  // (307), because which city that is can change.
+  if (isPlayllu()) {
+    const remembered = request.cookies.get(CITY_COOKIE)?.value;
+    const target = remembered
+      ? cityForward(url.pathname, url.searchParams, remembered, await liveCitySlugs())
+      : null;
+    if (target) return NextResponse.redirect(new URL(target, url.origin), 307);
   }
 
   let response = NextResponse.next({ request });

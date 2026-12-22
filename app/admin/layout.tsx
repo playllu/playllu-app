@@ -61,7 +61,7 @@ export default async function AdminLayout({
    * not a rhythm step.
    */
   return (
-    <div className="relative z-10 mx-auto w-full max-w-shell px-gutter pb-16 pt-[72px]">
+    <div data-admin className="relative z-10 mx-auto w-full max-w-shell px-gutter pb-16 pt-[72px]">
       {/*
         THE SHELL, STACKED (admin restyle).
 

@@ -55,7 +55,7 @@ export function playedElsewhere(city: City): string | null {
  * A test compares this list with the folders in `app/`.
  */
 export const RESERVED_SLUGS: readonly string[] = [
-  "account", "admin", "api", "auth", "cities", "city", "contact", "cookies", "fonts", "game", "games",
+  "account", "admin", "api", "auth", "bridge", "cities", "city", "contact", "cookies", "fonts", "game", "games",
   "locale", "login", "my-games", "notifications", "pass", "payment", "player", "privacy",
   "reviews", "signup", "terms",
   // Not folders: the sport prefixes `next.config.ts` already serves, and the

@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import { Icon } from "@/components/Icon";
 import { CardBadges } from "@/components/game/CardBadges";
 import { SkillBadges } from "@/components/game/SkillBadges";
@@ -140,14 +141,28 @@ export async function InfoCard({
         more take it. A fixed column that only fits two of three languages is
         not a column, it is a bet.
       */}
-      <dl className="m-0 grid grid-cols-[minmax(84px,auto)_1fr] gap-x-4 gap-y-3">
-        <dt className={FACT_LABEL}>{t.games.infoWhen}</dt>
-        <dd className="m-0 text-[15px] text-white">
-          {formatGameDate(game.starts_at, locale)}
-          <span data-testid="game-time-span" className="mt-[2px] block text-small text-muted">
+      {/* Playllu's design gives the kick-off its own block, in the accent. */}
+      {isPlayllu() && (
+        <div className="mb-4 rounded-card bg-volt p-4 text-ink">
+          <p className="m-0 text-[10px] font-bold uppercase tracking-eyebrow">{t.games.infoWhen}</p>
+          <p className="m-0 mt-2 font-display text-[26px] leading-none">{formatGameDate(game.starts_at, locale)}</p>
+          <p data-testid="game-time-span" className="m-0 mt-2 text-body-lg font-bold">
             {formatTimeSpan(game.starts_at, endsAt, locale)}
-          </span>
-        </dd>
+          </p>
+        </div>
+      )}
+      <dl className="m-0 grid grid-cols-[minmax(84px,auto)_1fr] gap-x-4 gap-y-3">
+        {!isPlayllu() && (
+          <>
+            <dt className={FACT_LABEL}>{t.games.infoWhen}</dt>
+            <dd className="m-0 text-[15px] text-white">
+              {formatGameDate(game.starts_at, locale)}
+              <span data-testid="game-time-span" className="mt-[2px] block text-small text-muted">
+                {formatTimeSpan(game.starts_at, endsAt, locale)}
+              </span>
+            </dd>
+          </>
+        )}
 
         {/*
           ~~WHERE — the venue, joined to its pitch name.~~ IT IS THE LANGUAGE

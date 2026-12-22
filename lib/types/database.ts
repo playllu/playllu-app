@@ -1137,6 +1137,9 @@ export interface Database {
       /** Round 43 — the TARGET number of bots on a game, clamped to leave the last three spots; returns what it holds. Admin only. */
       set_game_bots: { Args: { p_game_id: string; p_count: number }; Returns: number };
       /** Round 42 — a venue's address line; empty clears it. Admin only. */
+      /** 20261222110000 — carrying a login between our domains. Service role only. */
+      create_login_handoff: { Args: { p_auth_user_id: string; p_code_hash: string }; Returns: undefined };
+      consume_login_handoff: { Args: { p_code_hash: string }; Returns: string | null };
       /** 20261222100000 — the player's own city; refuses one that is not live. */
       set_home_city: { Args: { p_city: string }; Returns: string };
       set_venue_address: { Args: { p_venue_id: string; p_address: string | null }; Returns: string | null };

@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -51,7 +52,7 @@ export default async function SignupPage({
 
   if (!user) {
     return (
-      <main className="flex-1 flex items-center justify-center px-6 py-16">
+      <main className={`flex-1 flex justify-center px-6 pb-16 ${isPlayllu() ? "items-start pt-24" : "items-center pt-16"}`}>
         <div className="w-full max-w-sm">
           <h1 className="m-0 font-display text-page-title uppercase tracking-wide text-white">
             {t.auth.signupTitle}
