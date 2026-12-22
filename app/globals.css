@@ -9,6 +9,18 @@
  */
 
 @layer base {
+  /*
+   * Archivo is one variable font where Anton was a single heavy cut, so the
+   * display style is spelled out: black, italic, slightly condensed, capitals.
+   */
+  html[data-brand="playllu"] .font-display {
+    font-weight: 900;
+    font-style: italic;
+    font-stretch: 80%;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+
   *,
   *::before,
   *::after {

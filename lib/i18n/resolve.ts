@@ -3,6 +3,8 @@ import { cs } from "@/lib/i18n/cs";
 import { ru } from "@/lib/i18n/ru";
 import { uk } from "@/lib/i18n/uk";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locales";
+import { isPlayllu } from "@/lib/brand";
+import { playlluNames } from "@/lib/playllu/names";
 
 /**
  * Merging a translation overlay onto the English table.
@@ -92,12 +94,13 @@ const cache = new Map<Locale, Strings>();
 
 export function resolveStrings(locale: Locale = DEFAULT_LOCALE): Strings {
   const overlay = OVERLAYS[locale];
-  if (!overlay) return strings;
+  if (!overlay && !isPlayllu()) return strings;
 
   const cached = cache.get(locale);
   if (cached) return cached;
 
-  const resolved = merge(strings as unknown as Plain, overlay as Plain) as unknown as Strings;
+  const table = overlay ? merge(strings as unknown as Plain, overlay as Plain) : (strings as unknown as Plain);
+  const resolved = (isPlayllu() ? playlluNames(table) : table) as unknown as Strings;
   cache.set(locale, resolved);
   return resolved;
 }

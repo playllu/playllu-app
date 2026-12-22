@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { isPlayllu } from "./lib/brand";
 
 /**
  * The Supabase storage origin, for the image optimizer's allow-list.
@@ -177,11 +178,27 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        // The tab and home-screen icons are fixed files in `app/`, so the
+        // Playllu site answers for them with its own.
+        ...(isPlayllu()
+          ? [
+              { source: "/favicon.ico", destination: "/playllu/mark-32.png" },
+              { source: "/icon.png", destination: "/playllu/mark-512.png" },
+              { source: "/apple-icon.png", destination: "/playllu/app-180.png" },
+              { source: "/apple-touch-icon.png", destination: "/playllu/app-180.png" },
+              { source: "/icons/icon-:size(192|512).png", destination: "/playllu/app-:size.png" },
+            ]
+          : []),
         { source: "/football", destination: "/" },
         { source: "/football/:path*", destination: "/:path*" },
       ],
       afterFiles: [],
-      fallback: [],
+      /*
+       * `playllu.com/prague`. `fallback`, so it is tried only after every real
+       * page and file: a city can never take an address the app uses. Hraj
+       * Fotbal has none, and its unknown addresses stay real 404s.
+       */
+      fallback: isPlayllu() ? [{ source: "/:slug([a-z][a-z0-9-]+)", destination: "/city/:slug" }] : [],
     };
   },
 

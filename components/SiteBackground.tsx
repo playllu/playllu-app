@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { isPlayllu } from "@/lib/brand";
 import { PitchBackground, type BackgroundIntensity } from "@/components/PitchBackground";
 
 /**
@@ -48,7 +49,8 @@ export function SiteBackground() {
    *
    * The grain and vignette go with it: they are the same decision.
    */
-  if (pathname.startsWith("/admin")) return null;
+  // Playllu's pages stand on plain cocoa; the pitch lines are Hraj Fotbal's.
+  if (isPlayllu() || pathname.startsWith("/admin")) return null;
 
   const intensity: BackgroundIntensity = FULL_ROUTES.includes(pathname)
     ? "full"

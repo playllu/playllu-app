@@ -1,3 +1,4 @@
+import { isPlayllu, SITE_NAME } from "@/lib/brand";
 import type { MetadataRoute } from "next";
 import tailwindConfig from "@/tailwind.config";
 import { strings } from "@/lib/strings";
@@ -19,8 +20,8 @@ const themeColors = (tailwindConfig.theme?.extend?.colors ?? {}) as Record<strin
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: strings.meta.title,
-    short_name: "Hraj Fotbal",
+    name: isPlayllu() ? SITE_NAME : strings.meta.title,
+    short_name: SITE_NAME,
     description: strings.meta.description,
     start_url: "/games",
     display: "standalone",

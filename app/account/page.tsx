@@ -1,3 +1,5 @@
+import { HomeCitySection } from "@/components/playllu/HomeCitySection";
+import { isPlayllu } from "@/lib/brand";
 import { profilePhotoVersion } from "@/lib/storage/photoVersions";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -344,6 +346,11 @@ export default async function AccountPage({
           <div className="mt-3">
             <EmailLanguagePreference current={emailLocale} />
           </div>
+          {isPlayllu() && (
+            <div className="mt-3">
+              <HomeCitySection current={player.home_city ?? null} />
+            </div>
+          )}
 
           {/*
             THE ACCOUNT ACTIONS, AT THE VERY BOTTOM (round 17, item 5; the

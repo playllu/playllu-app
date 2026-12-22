@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import Link from "next/link";
 import { strings } from "@/lib/strings";
 
@@ -46,8 +47,7 @@ export function EmptyState({
     <div className="rounded-card bg-surface px-6 py-10 text-center">
       {/* The mark, quiet. Volt at this size reads as a wink, not an error. */}
       <p className="m-0 text-[34px] font-extrabold italic leading-none tracking-[-1px] text-volt-dim opacity-40">
-        {strings.brand.monogramLead}
-        {strings.brand.monogramAccent}
+        {isPlayllu() ? "P" : `${strings.brand.monogramLead}${strings.brand.monogramAccent}`}
       </p>
 
       <h2 className="mt-5 mb-0 text-body-lg font-semibold text-bone">{title}</h2>

@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { capacitySegments } from "@/lib/games/capacity";
 import type { SpotsTone } from "@/lib/games/urgency";
+import { isPlayllu } from "@/lib/brand";
 import { OG_MARK_DATA_URI } from "@/lib/og/mark";
+import { PLAYLLU_MARK_DATA_URI } from "@/lib/playllu/mark";
 import type { StoryFact } from "@/lib/og/storyFacts";
 import { COLORS } from "@/lib/og/theme";
 import type { Strings } from "@/lib/strings";
@@ -86,10 +88,16 @@ export function BrandPill({ markPx, t, upper }: { markPx: number; t: Strings; up
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={OG_MARK_DATA_URI} width={markPx} height={markPx} style={{ borderRadius: markPx / 2 }} alt="" />
+      <img
+        src={isPlayllu() ? PLAYLLU_MARK_DATA_URI : OG_MARK_DATA_URI}
+        width={markPx}
+        height={markPx}
+        style={{ borderRadius: isPlayllu() ? markPx * 0.23 : markPx / 2 }}
+        alt=""
+      />
       <div style={{ display: "flex", marginLeft: 28 * s, fontFamily: DISPLAY_FONT, fontSize: 76 * s, letterSpacing: 1 }}>
         <span style={{ color: "white" }}>{upper(t.brand.wordmarkLead)}</span>
-        <span style={{ color: COLORS.volt, marginLeft: 18 * s }}>{upper(t.brand.wordmarkAccent)}</span>
+        <span style={{ color: COLORS.volt, marginLeft: isPlayllu() ? 0 : 18 * s }}>{upper(t.brand.wordmarkAccent)}</span>
       </div>
     </div>
   );

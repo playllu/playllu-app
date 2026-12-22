@@ -61,7 +61,7 @@ describe("the stable-read cache", () => {
   it("offers a tag per cached value, so a writer can expire its own", () => {
     // A TTL is the backstop; a tag is the mechanism. Every value cached here
     // must be expirable by whatever surface changes it.
-    expect(Object.keys(STABLE_TAGS).sort()).toEqual(["capabilities", "policy", "profilePhotos", "siteSettings", "venuePhotos"]);
+    expect(Object.keys(STABLE_TAGS).sort()).toEqual(["capabilities", "cities", "policy", "profilePhotos", "siteSettings", "venuePhotos"]);
     for (const tag of Object.values(STABLE_TAGS)) expect(tag).toMatch(/^stable:/);
   });
 

@@ -1,4 +1,5 @@
 import type { Metadata, MetadataRoute } from "next";
+import { isPlayllu, SITE_NAME } from "@/lib/brand";
 
 /**
  * How the site presents itself to search engines (2026-11-06, the owner: "the
@@ -11,8 +12,6 @@ import type { Metadata, MetadataRoute } from "next";
  * it over.
  */
 
-const SITE_NAME = "Hraj Fotbal";
-
 /**
  * The home page's JSON-LD: a WebSite (the site name a result shows) and an
  * Organization (the logo). The logo is the 512px icon the PWA manifest already
@@ -23,8 +22,8 @@ export function homeStructuredData(site: string) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "WebSite", name: SITE_NAME, alternateName: "HrajFotbal", url },
-      { "@type": "Organization", name: SITE_NAME, url, logo: `${site}/icons/icon-512.png` },
+      { "@type": "WebSite", name: SITE_NAME, alternateName: isPlayllu() ? "Hraj Fotbal" : "HrajFotbal", url },
+      { "@type": "Organization", name: SITE_NAME, url, logo: `${site}${isPlayllu() ? "/playllu/app-512.png" : "/icons/icon-512.png"}` },
     ],
   };
 }

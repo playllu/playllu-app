@@ -1,3 +1,4 @@
+import { isPlayllu, SITE_NAME } from "@/lib/brand";
 import type { EmailAttachment } from "@/lib/email/sendEmail";
 import type { Locale } from "@/lib/i18n/locales";
 import tailwindConfig from "@/tailwind.config";
@@ -195,9 +196,9 @@ function receiptBlock(receipt: EmailReceipt): SafeHtml {
 
 /** The whole email, HTML and text, from its parts. */
 export function renderEmail(parts: EmailParts): RenderedEmail {
-  const badge = `${parts.baseUrl}/brand/hf-logo-96.png`;
+  const badge = `${parts.baseUrl}${isPlayllu() ? "/playllu/mark-96.png" : "/brand/hf-logo-96.png"}`;
 
-  const header = html`<tr><td class="px" style="padding:0 28px 22px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="vertical-align:middle"><img src="${badge}" width="36" height="36" alt="Hraj Fotbal" style="display:block;border:0;border-radius:18px"></td><td style="vertical-align:middle;padding-left:10px;font-family:${BODY_FONT};font-size:13px;letter-spacing:3px;text-transform:uppercase;color:${C.bone}">Hraj <span style="color:${C.volt}">Fotbal</span></td></tr></table></td></tr>`;
+  const header = html`<tr><td class="px" style="padding:0 28px 22px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="vertical-align:middle"><img src="${badge}" width="36" height="36" alt="${SITE_NAME}" style="display:block;border:0;border-radius:${isPlayllu() ? "10px" : "18px"}"></td><td style="vertical-align:middle;padding-left:10px;font-family:${BODY_FONT};font-size:13px;letter-spacing:3px;text-transform:uppercase;color:${C.bone}">${isPlayllu() ? "Pl" : "Hraj "}<span style="color:${C.volt}">${isPlayllu() ? "ayllu" : "Fotbal"}</span></td></tr></table></td></tr>`;
 
   const card = html`<tr><td bgcolor="${C.card}" style="background:${C.card};border:1px solid ${C.line};border-radius:16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="px" style="padding:30px 28px 6px"><div style="font-family:${BODY_FONT};font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${C.volt};font-weight:600">${parts.eyebrow}</div><div class="h1" style="margin-top:10px;font-family:${DISPLAY_FONT};font-size:48px;line-height:50px;text-transform:uppercase;color:${C.white}">${parts.headline}</div><div style="margin-top:12px;font-family:${BODY_FONT};font-size:16px;line-height:24px;color:${C.bone}">${parts.lede}</div>${
     parts.quote
@@ -233,7 +234,7 @@ export function renderEmail(parts: EmailParts): RenderedEmail {
       )}</div></td></tr>`
     : null;
 
-  const footer = html`<tr><td class="px" style="padding:24px 28px 0;font-family:${BODY_FONT};font-size:12px;line-height:18px;color:${C.faint}">Hraj Fotbal · ${emailLink("mailto:support@hrajfotbal.com", "support@hrajfotbal.com", "quiet")}<br>${parts.footer}</td></tr>`;
+  const footer = html`<tr><td class="px" style="padding:24px 28px 0;font-family:${BODY_FONT};font-size:12px;line-height:18px;color:${C.faint}">${SITE_NAME} · ${emailLink("mailto:support@hrajfotbal.com", "support@hrajfotbal.com", "quiet")}<br>${parts.footer}</td></tr>`;
 
   const page = html`<!doctype html><html lang="${parts.locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="supported-color-schemes" content="dark light"><title>${parts.subject}</title><link href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Onest:wght@400;600&amp;display=swap" rel="stylesheet"><style>body{margin:0;padding:0;background:${C.ink}}@media (max-width:600px){.px{padding-left:20px!important;padding-right:20px!important}.h1{font-size:40px!important;line-height:42px!important}}</style></head><body style="margin:0;padding:0;background:${C.ink}"><div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${parts.preheader}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.ink}" style="background:${C.ink}"><tr><td align="center" style="padding:28px 12px 40px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">${join([
     header,
@@ -268,7 +269,7 @@ export function renderEmail(parts: EmailParts): RenderedEmail {
       line instanceof SafeHtml ? stripTags(line.value) : line,
     ),
     "",
-    "Hraj Fotbal · support@hrajfotbal.com",
+    `${SITE_NAME} · support@hrajfotbal.com`,
     parts.footer,
   ]);
 

@@ -58,6 +58,8 @@ export const STABLE_TAGS = {
   capabilities: "stable:capabilities",
   siteSettings: "stable:site-settings",
   policy: "stable:policy",
+  /** The cities and their status, the same for every visitor. */
+  cities: "stable:cities",
   /** Round 41 — expired by `venuePhotoChangedAction` the moment a photo lands. */
   venuePhotos: "stable:venue-photos",
   /** Round 41 — expired by `profilePhotoChangedAction` when an avatar or cover lands. */

@@ -324,6 +324,8 @@ export interface Database {
            * db:types` regenerates this file.
            */
           updated_at?: string;
+          /** 20261222100000 — whose games this player sees first; null until they choose. */
+          home_city?: string | null;
           // Phase 2 (migration 21). Nullable without exception: the players who
           // predate Phase 2 supplied none of this, and a default would assert a
           // nationality and an ability on their behalf. Written by
@@ -455,6 +457,27 @@ export interface Database {
           /** Round 13: money arrived and could not be credited automatically. */
           payment_attention_at: string | null;
           payment_attention_reason: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+
+      /** 20261222100000. Public read except drafts; no client writes. */
+      cities: {
+        Row: {
+          slug: string;
+          name: string;
+          country_code: string;
+          currency: string;
+          time_zone: string;
+          locales: string[];
+          default_locale: string;
+          sports: Array<"football" | "volleyball" | "basketball">;
+          coming_sports: Array<"football" | "volleyball" | "basketball">;
+          status: "draft" | "coming_soon" | "live" | "paused";
+          sort: number;
+          created_at: string;
         };
         Insert: never;
         Update: never;
@@ -1114,6 +1137,8 @@ export interface Database {
       /** Round 43 — the TARGET number of bots on a game, clamped to leave the last three spots; returns what it holds. Admin only. */
       set_game_bots: { Args: { p_game_id: string; p_count: number }; Returns: number };
       /** Round 42 — a venue's address line; empty clears it. Admin only. */
+      /** 20261222100000 — the player's own city; refuses one that is not live. */
+      set_home_city: { Args: { p_city: string }; Returns: string };
       set_venue_address: { Args: { p_venue_id: string; p_address: string | null }; Returns: string | null };
       /** Round 42 — make a player an organizer, or take it away. Admin only. */
       admin_set_organizer: {

@@ -157,7 +157,7 @@ select gen_random_uuid();
 
 insert into public.games (id, venue, starts_at, capacity, price_czk, status, city, brand)
 select game_id, 'rpc-conformance pitch', now() + interval '14 days', 1, 150,
-       'published', 'Praha', 'hrajfotbal'
+       'published', 'prague', 'hrajfotbal'
 from _fx;
 
 /*

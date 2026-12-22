@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/Icon";
 import { useStrings } from "@/components/LocaleProvider";
+import { isPlayllu } from "@/lib/brand";
+import { isCityPath } from "@/lib/cities/catalog";
 
 /**
  * The floating navigation pill (v1.3, ruling K).
@@ -67,7 +69,8 @@ export function NavPill() {
   const pathname = usePathname();
 
   const tabs: Tab[] = [
-    { href: "/", label: t.nav.homeShort, icon: "home", exact: true },
+    // Playllu's `/` opens the reader's own city, so Home is the page it skips.
+    { href: isPlayllu() ? "/cities" : "/", label: t.nav.homeShort, icon: "home", exact: true, match: ["/", "/cities"] },
     // `/game/<id>` is the detail page — singular, and not a prefix of /games.
     { href: "/games", label: t.nav.games, icon: "balls", match: ["/games", "/game/"] },
     { href: "/account", label: t.nav.profileShort, icon: "user" },
@@ -146,8 +149,9 @@ export function NavPill() {
       >
         {tabs.map((tab) => {
           const active = tab.exact
-            ? pathname === tab.href
-            : (tab.match ?? [tab.href]).some((prefix) => pathname.startsWith(prefix));
+            ? (tab.match ?? [tab.href]).includes(pathname)
+            : (tab.match ?? [tab.href]).some((prefix) => pathname.startsWith(prefix)) ||
+              (tab.href === "/games" && isPlayllu() && isCityPath(pathname));
 
           return (
             <li key={tab.href} className="flex-1">

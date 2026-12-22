@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isPlayllu } from "@/lib/brand";
+import { CITY_COOKIE, cityForward, liveCitySlugs } from "@/lib/cities/forward";
 import { legacyHostRedirect } from "@/lib/legacyHost";
 
 /** Query params that carry a magic-link credential worth rescuing. */
@@ -32,6 +34,18 @@ export default async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SITE_URL,
   );
   if (forward) return NextResponse.redirect(forward, 308);
+
+  // Playllu: someone whose city we know goes straight to its games. Temporary
+  // (307), because which city that is can change.
+  if (isPlayllu()) {
+    const remembered = request.cookies.get(CITY_COOKIE)?.value;
+    const carriesCredential = CREDENTIAL_PARAMS.some((p) => url.searchParams.has(p));
+    const target =
+      remembered && !carriesCredential
+        ? cityForward(url.pathname, url.searchParams, remembered, await liveCitySlugs())
+        : null;
+    if (target) return NextResponse.redirect(new URL(target, url.origin), 307);
+  }
 
   /*
    * Supabase validates `emailRedirectTo` against the project's redirect

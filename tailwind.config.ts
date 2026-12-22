@@ -1,4 +1,6 @@
 import type { Config } from "tailwindcss";
+import { isPlayllu } from "./lib/brand";
+import { playlluTheme } from "./lib/playllu/theme";
 
 /**
  * Theme tokens extracted verbatim from the volt-on-black design reference
@@ -532,4 +534,8 @@ const config: Config = {
   plugins: [],
 };
 
-export default config;
+/*
+ * THE PLAYLLU SITE KEEPS EVERY TOKEN NAME AND CHANGES THE VALUES, so a screen
+ * needs no edit to change its look and Hraj Fotbal's table above is untouched.
+ */
+export default isPlayllu() ? playlluTheme(config) : config;

@@ -1,5 +1,8 @@
 "use client";
 
+import { isPlayllu, SITE_NAME } from "@/lib/brand";
+import { PALETTE } from "@/lib/playllu/theme";
+
 /**
  * The last boundary (audit F4).
  *
@@ -27,8 +30,8 @@ export default function GlobalError({
         style={{
           margin: 0,
           minHeight: "100vh",
-          background: "#0A0A0A",
-          color: "#EDEDED",
+          background: isPlayllu() ? PALETTE.ground : "#0A0A0A",
+          color: isPlayllu() ? PALETTE.oat : "#EDEDED",
           fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif",
           display: "flex",
           alignItems: "center",
@@ -38,7 +41,7 @@ export default function GlobalError({
       >
         <div data-testid="global-error" style={{ maxWidth: "420px" }}>
           <h1 style={{ fontSize: "24px", margin: 0, textTransform: "uppercase" }}>
-            Hraj Fotbal is having a moment
+            {SITE_NAME} is having a moment
           </h1>
           <p style={{ fontSize: "15px", lineHeight: 1.5, color: "#B8B8B8" }}>
             Something broke before the page could load. Reloading usually fixes
@@ -52,8 +55,8 @@ export default function GlobalError({
               padding: "0 20px",
               borderRadius: "14px",
               border: "none",
-              background: "#C8FF00",
-              color: "#0A0A0A",
+              background: isPlayllu() ? PALETTE.terracotta : "#C8FF00",
+              color: isPlayllu() ? PALETTE.oat : "#0A0A0A",
               fontSize: "17px",
               fontWeight: 700,
               cursor: "pointer",

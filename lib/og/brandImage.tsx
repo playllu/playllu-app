@@ -1,3 +1,5 @@
+import { isPlayllu } from "@/lib/brand";
+import { PLAYLLU_MARK_DATA_URI } from "@/lib/playllu/mark";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
@@ -111,10 +113,10 @@ export function renderBrandImage(): ImageResponse {
           */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={`data:image/png;base64,${mark}`}
+            src={isPlayllu() ? PLAYLLU_MARK_DATA_URI : `data:image/png;base64,${mark}`}
             width={BRAND_MARK_PX}
             height={BRAND_MARK_PX}
-            style={{ borderRadius: BRAND_MARK_PX / 2 }}
+            style={{ borderRadius: isPlayllu() ? BRAND_MARK_PX * 0.23 : BRAND_MARK_PX / 2 }}
             alt=""
           />
 

@@ -1,6 +1,8 @@
 import { profilePhotoVersion } from "@/lib/storage/photoVersions";
 import type { Metadata, Viewport } from "next";
 import { Anton, Barlow_Condensed, JetBrains_Mono, Onest } from "next/font/google";
+import localFont from "next/font/local";
+import { isPlayllu, SITE_NAME } from "@/lib/brand";
 import { NavPill } from "@/components/chrome/NavPill";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { SessionProvider } from "@/components/SessionProvider";
@@ -89,6 +91,38 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 /**
+ * Archivo, Playllu's typeface, in two halves: the basic Latin letters and the
+ * accented ones Czech needs. Two families rather than one because
+ * `next/font/local` cannot say which file holds which letters; the font stack
+ * in `lib/playllu/theme.ts` lists both and the browser picks per character.
+ *
+ * NOT PRELOADED: Hraj Fotbal declares these too and must not download them.
+ */
+const archivo = localFont({
+  variable: "--font-archivo",
+  src: [
+    { path: "./fonts/archivo/archivo-latin.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/archivo/archivo-latin-italic.woff2", weight: "100 900", style: "italic" },
+  ],
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+  adjustFontFallback: false,
+  preload: false,
+  display: "swap",
+});
+const archivoExt = localFont({
+  variable: "--font-archivo-ext",
+  src: [
+    { path: "./fonts/archivo/archivo-latin-ext.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/archivo/archivo-latin-ext-italic.woff2", weight: "100 900", style: "italic" },
+  ],
+  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+  adjustFontFallback: false,
+  preload: false,
+  display: "swap",
+});
+const brandFonts = isPlayllu() ? `${archivo.variable} ${archivoExt.variable}` : "";
+
+/**
  * `generateMetadata` rather than a static `metadata` object: the title and
  * description are copy, and copy is now per-request. A module-level constant
  * is evaluated once at build time and would pin every language's tab title and
@@ -120,8 +154,8 @@ export async function generateMetadata(): Promise<Metadata> {
      * that set none. The brand itself is not translated — it is a name.
      */
     title: {
-      default: t.meta.title,
-      template: `%s — ${strings.brand.wordmarkLead} ${strings.brand.wordmarkAccent}`,
+      default: isPlayllu() ? SITE_NAME : t.meta.title,
+      template: `%s — ${isPlayllu() ? SITE_NAME : `${strings.brand.wordmarkLead} ${strings.brand.wordmarkAccent}`}`,
     },
     description: t.meta.description,
     /*
@@ -130,12 +164,12 @@ export async function generateMetadata(): Promise<Metadata> {
      * those — see `lib/seo/site.ts`. A page's own `robots` replaces this one.
      */
     robots: NOT_INDEXED,
-    applicationName: "Hraj Fotbal",
+    applicationName: SITE_NAME,
     manifest: "/manifest.webmanifest",
     appleWebApp: {
       capable: true,
       statusBarStyle: "black-translucent",
-      title: "Hraj Fotbal",
+      title: SITE_NAME,
     },
   };
 }
@@ -192,7 +226,8 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${anton.variable} ${barlowCondensed.variable} ${onest.variable} ${jetbrainsMono.variable} h-full`}
+      data-brand={isPlayllu() ? "playllu" : undefined}
+      className={`${brandFonts} ${anton.variable} ${barlowCondensed.variable} ${onest.variable} ${jetbrainsMono.variable} h-full`}
     >
       {/*
         CONSENT MODE BEFORE THE CONTAINER, AND INSIDE <head>. `beforeInteractive`
@@ -270,7 +305,7 @@ export default async function RootLayout({
               nothing is padded twice.
             */}
             <div
-              className="mx-auto w-full flex-1 md:max-w-content"
+              className="mx-auto w-full flex-1 md:max-w-content has-[[data-full-bleed]]:max-w-none"
               style={{ paddingBottom: "var(--tabbar-h)" }}
             >
               {children}

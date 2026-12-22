@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/chrome/LanguageSwitcher";
 import { appCapabilities } from "@/lib/db/capabilities";
@@ -153,12 +154,12 @@ export async function Header({
           */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/hf-logo-96.png"
+            src={isPlayllu() ? "/playllu/mark.svg" : "/brand/hf-logo-96.png"}
             alt=""
             width={38}
             height={38}
             data-testid="brand-mark"
-            className="h-11 w-11 shrink-0 rounded-pill"
+            className={`h-11 w-11 shrink-0 ${isPlayllu() ? "rounded-[12px]" : "rounded-pill"}`}
           />
           {/*
             ~~THE WORDMARK ECHOES THE HERO, scaled for the header.~~

@@ -1,3 +1,8 @@
+import { redirect } from "next/navigation";
+import { Landing } from "@/components/playllu/Landing";
+import { isPlayllu } from "@/lib/brand";
+import { withQuery } from "@/lib/cities/links";
+import { currentCity } from "@/lib/cities/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/EmptyState";
@@ -48,7 +53,22 @@ export async function generateMetadata(): Promise<Metadata> {
 export const dynamic = "force-dynamic";
 
 
-export default async function LandingPage() {
+/**
+ * `/`. Hraj Fotbal: its home page. Playllu: straight to the reader's own games
+ * when we know their city, and the landing page when we do not.
+ */
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  if (!isPlayllu()) return <HrajFotbalHome />;
+  const city = await currentCity();
+  if (city) redirect(withQuery(`/${city.slug}`, searchParams ? await searchParams : {}));
+  return <Landing />;
+}
+
+async function HrajFotbalHome() {
   const t = await getStrings();
   const { landing } = t;
   const locale = await getLocale();

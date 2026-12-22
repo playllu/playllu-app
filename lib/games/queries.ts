@@ -148,6 +148,8 @@ const FINISHED_HEADROOM = 10;
  */
 export async function listUpcomingGames(
   limit: number | null = 20,
+  /** One city's games. Without it, every city's: Hraj Fotbal has only Prague. */
+  city?: string,
 ): Promise<UpcomingGames> {
   const supabase = await createServerSupabaseClient();
   const now = Date.now();
@@ -174,6 +176,8 @@ export async function listUpcomingGames(
       new Date(now + policy.schedule.visibleDays * DAY_MS + VISIBLE_WINDOW_MARGIN_MS).toISOString(),
     )
     .order("starts_at", { ascending: true });
+
+  if (city) query = query.eq("city", city);
 
   // Headroom for the games that kicked off and have since finished, which
   // the cut below drops — they come first in kick-off order.

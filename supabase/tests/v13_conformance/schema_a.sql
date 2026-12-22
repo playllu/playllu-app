@@ -197,7 +197,7 @@ select pg_temp.ok(
        allowed_skill_levels)
     values
       ('conformance-a probe', now() + interval '30 days', 10, 150, 'draft',
-       'Praha', 'hrajfotbal',
+       'prague', 'hrajfotbal',
        array['beginner', 'intermediate']::skill_level[])
   $q$) = 'ok',
   'games.allowed_skill_levels accepts a TWO-element array (ruling I)');
@@ -209,7 +209,7 @@ select pg_temp.ok(
        allowed_skill_levels)
     values
       ('conformance-a probe empty', now() + interval '30 days', 10, 150,
-       'draft', 'Praha', 'hrajfotbal', array[]::skill_level[])
+       'draft', 'prague', 'hrajfotbal', array[]::skill_level[])
   $q$) = 'check_violation',
   'an EMPTY skill set is refused — null means "any", empty means nothing');
 
@@ -219,7 +219,7 @@ select pg_temp.ok(
       (venue, starts_at, capacity, price_czk, status, city, brand, format)
     values
       ('conformance-a probe 3way', now() + interval '30 days', 18, 150,
-       'draft', 'Praha', 'hrajfotbal', '6v6v6')
+       'draft', 'prague', 'hrajfotbal', '6v6v6')
   $q$) = 'ok',
   'a three-way format (6v6v6) is accepted, so an organizer can state one');
 
@@ -230,7 +230,7 @@ select pg_temp.ok(
        duration_minutes)
     values
       ('conformance-a probe dur', now() + interval '30 days', 10, 150,
-       'draft', 'Praha', 'hrajfotbal', 20)
+       'draft', 'prague', 'hrajfotbal', 20)
   $q$) = 'check_violation',
   'a 20-minute duration is refused by games_duration_range');
 
