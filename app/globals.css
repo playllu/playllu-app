@@ -14,7 +14,7 @@
    * display style is spelled out: black, italic, slightly condensed, capitals.
    */
   html[data-brand="playllu"] .font-display,
-  html[data-brand="playllu"] main h2.text-white:not([data-testid="day-heading"]):not([data-admin] *) {
+  html[data-brand="playllu"] main h2[class~="text-white"]:not([data-testid="day-heading"]):not([data-admin] *) {
     font-weight: 900;
     font-style: italic;
     font-stretch: 80%;
@@ -23,13 +23,18 @@
   }
 
   /* The landing page is wider than the app, and its header and footer keep to its edges. */
-  html[data-brand="playllu"] body:has([data-testid="playllu-landing"]) :is(header, footer).max-w-shell,
-  html[data-brand="playllu"] body:has([data-testid="playllu-landing"]) header > .max-w-shell {
+  html[data-brand="playllu"] body:has([data-testid="playllu-landing"]) :is(header, footer)[class~="max-w-shell"],
+  html[data-brand="playllu"] body:has([data-testid="playllu-landing"]) header > [class~="max-w-shell"] {
     max-width: 1240px;
   }
 
+  /*
+   * Utility classes are matched as attributes here. Written as `.text-white`,
+   * Tailwind repeats the rule for every variant of it (`has-[:checked]:…`) and
+   * puts the variant in front of the tag, which is not CSS.
+   */
   /* A panel's title. "Game info", "Players", "Your details" are headlines in the design. */
-  html[data-brand="playllu"] main h2.text-white:not(.font-display):not([data-testid="day-heading"]):not([data-admin] *) {
+  html[data-brand="playllu"] main h2[class~="text-white"]:not(.font-display):not([data-testid="day-heading"]):not([data-admin] *) {
     font-family: theme("fontFamily.display");
     font-size: 24px;
     line-height: 1.05;
