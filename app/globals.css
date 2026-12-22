@@ -22,6 +22,12 @@
     text-transform: uppercase;
   }
 
+  /* The landing page is wider than the app, and its header and footer keep to its edges. */
+  html[data-brand="playllu"] body:has([data-testid="playllu-landing"]) :is(header, footer).max-w-shell,
+  html[data-brand="playllu"] body:has([data-testid="playllu-landing"]) header > .max-w-shell {
+    max-width: 1240px;
+  }
+
   /* A panel's title. "Game info", "Players", "Your details" are headlines in the design. */
   html[data-brand="playllu"] main h2.text-white:not(.font-display):not([data-testid="day-heading"]):not([data-admin] *) {
     font-family: theme("fontFamily.display");
