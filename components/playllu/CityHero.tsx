@@ -22,7 +22,7 @@ export function CityHero({ city, t }: { city: City; t: PlaylluStrings }) {
         />
       )}
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ground via-ground/30 to-ground/60" />
-      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-[1240px] flex-col items-start gap-3 px-gutter pb-6">
+      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-shell flex-col items-start gap-3 px-gutter pb-6">
         <Link
           href="/cities#cities"
           className="inline-flex min-h-11 items-center rounded-pill bg-ground/70 px-4 text-small font-bold text-oat no-underline"

@@ -3,6 +3,7 @@ import { Landing } from "@/components/playllu/Landing";
 import { isPlayllu } from "@/lib/brand";
 import { withQuery } from "@/lib/cities/links";
 import { currentCity } from "@/lib/cities/server";
+import { getPlaylluStrings } from "@/lib/playllu/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/EmptyState";
@@ -28,21 +29,26 @@ import { getStrings } from "@/lib/i18n/server";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getStrings();
   const url = await siteUrl();
+  // Playllu is every city, so its title is the landing page's headline.
+  const playllu = isPlayllu() ? await getPlaylluStrings() : null;
+  const title = playllu
+    ? `Playllu — ${playllu.heroLine1} ${playllu.heroLine2} ${playllu.heroAccent.replace(/\.$/, "")}`
+    : t.meta.title;
   return {
-    title: t.meta.title,
+    title,
     description: t.meta.description,
     // Listed in search, at the one address a result should show — the old
     // Vercel alias forwards here.
     ...searchListing("/"),
     openGraph: {
-      title: t.meta.title,
+      title,
       description: t.meta.description,
       url,
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: t.meta.title,
+      title,
       description: t.meta.description,
     },
   };

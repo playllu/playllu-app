@@ -25,6 +25,7 @@ export async function issueHandoff(authUserId: string): Promise<string | null> {
 export async function redeemHandoff(code: string): Promise<string | null> {
   const service = createServiceRoleSupabaseClient();
   const { data: authUserId, error } = await service.rpc("consume_login_handoff", { p_code_hash: hash(code) });
+  if (error) console.error("login handoff could not be checked", error.message);
   if (error || !authUserId) return null;
 
   const { data: found } = await service.auth.admin.getUserById(authUserId);
