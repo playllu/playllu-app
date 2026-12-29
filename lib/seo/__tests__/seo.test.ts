@@ -111,6 +111,16 @@ describe("what a search engine may list", () => {
     for (const page of listed) expect(page.argument).toBe(page.route);
   });
 
+  it("adds Playllu's own pages only when they are handed in", () => {
+    // Act
+    const hrajFotbal = sitemapFor("https://a.test").map((entry) => entry.url);
+    const playllu = sitemapFor("https://a.test", ["/prague", "/blog"]).map((entry) => entry.url);
+
+    // Assert
+    expect(hrajFotbal).toHaveLength(INDEXED_PATHS.length);
+    expect(playllu).toEqual([...hrajFotbal, "https://a.test/prague", "https://a.test/blog"]);
+  });
+
   it("is never widened by a page writing its own index: true", () => {
     // Act
     const widened = pages.filter((page) => /index:\s*true/.test(page.source)).map((page) => page.route);

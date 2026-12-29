@@ -1,5 +1,6 @@
 "use client";
 
+import { isPlayllu } from "@/lib/brand";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { setLocale } from "@/app/locale/actions";
 import { useLocale } from "@/components/LocaleProvider";
@@ -176,7 +177,9 @@ export function LanguageSwitcher() {
           only the hit area grows to the floor this product states for
           everything else.
         */
-        className="flex min-h-11 items-center gap-1 rounded-pill border border-hairline-strong px-3 py-[6px] text-small text-bone transition hover:border-hairline-volt disabled:opacity-50"
+        className={`flex min-h-11 items-center gap-1 rounded-pill border border-hairline-strong px-3 py-[6px] text-small text-bone transition hover:border-hairline-volt disabled:opacity-50 ${
+          isPlayllu() ? "bg-surface" : ""
+        }`}
       >
         <span aria-hidden>{FLAGS[active]}</span>
         {LOCALE_LABELS[active].short}

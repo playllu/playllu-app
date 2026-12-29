@@ -2,12 +2,13 @@ import { isPlayllu } from "@/lib/brand";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/chrome/LanguageSwitcher";
 import { appCapabilities } from "@/lib/db/capabilities";
-import { primaryNavLinks } from "@/lib/nav/links";
+import { playlluNavLinks, primaryNavLinks } from "@/lib/nav/links";
 import { initials } from "@/lib/roster/initials";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import type { BellState } from "@/lib/notifications/queries";
 import { avatarUrl } from "@/lib/storage/avatar";
 import { getStrings } from "@/lib/i18n/server";
+import { getPlaylluWords } from "@/lib/playllu/server";
 
 /**
  * The site header, rendered once from the root layout, on every route.
@@ -88,6 +89,8 @@ export async function Header({
   // Round 16 item 13 — see `lib/db/capabilities.ts`. Deduped per request.
   const capabilities = await appCapabilities();
   const { nav } = t;
+  // Playllu's bar leads to the landing page's sections and the blog; Hraj Fotbal's to its games.
+  const links = isPlayllu() ? playlluNavLinks({ isAdmin }, t, await getPlaylluWords()) : primaryNavLinks({ isAdmin }, t);
   const signedIn = nickname !== null;
   const photo = avatarUrl(
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
@@ -211,7 +214,7 @@ export async function Header({
         */}
         <nav
           aria-label={nav.primary}
-          className="hidden items-center justify-center gap-8 md:flex"
+          className={`hidden items-center justify-center md:flex ${isPlayllu() ? "gap-6" : "gap-8"}`}
         >
           {/*
             LARGER AND WIDER (owner iteration): `body-lg` rather than 13px,
@@ -219,12 +222,14 @@ export async function Header({
             the bar now, so they can afford the room — at one or two items a
             tight setting reads as a leftover rather than a navigation.
           */}
-          {primaryNavLinks({ isAdmin }, t).map((link) => (
+          {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               data-testid={navTestId(link.href)}
-              className="text-body-lg font-semibold tracking-wide text-bone no-underline transition-colors hover:text-volt"
+              className={`font-semibold text-bone no-underline transition-colors hover:text-volt ${
+                isPlayllu() ? "whitespace-nowrap text-body" : "text-body-lg tracking-wide"
+              } ${link.wideOnly ? "hidden min-[1040px]:inline" : ""}`}
             >
               {link.label}
             </Link>

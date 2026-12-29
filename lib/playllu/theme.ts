@@ -59,6 +59,8 @@ const COLORS: Record<string, string> = {
   // it: gold and a clear red, or the three would read as one colour.
   warn: "#F2B94B",
   danger: "#FF6F61",
+  /** Behind "Live". Oat on it is 4.6:1; `danger` is for text on the dark. */
+  live: "#CC352C",
 };
 
 const DISPLAY = ["var(--font-archivo)", "var(--font-archivo-ext)", "var(--font-onest)", "sans-serif"];
@@ -82,6 +84,10 @@ export function playlluTheme(base: Config): Config {
         textColor: { volt: PALETTE["terracotta-light"], ink: PALETTE.oat, surface: PALETTE.oat },
         // Archivo has no Cyrillic: Russian and Ukrainian letters come from Onest, per character.
         fontFamily: { ...extend.fontFamily, display: DISPLAY, sans: BODY },
+        // The design's header, footer and wide pages share one width.
+        maxWidth: { ...extend.maxWidth, shell: "1248px" },
+        // Page titles are headlines in the design: 54px on a phone, 84 on a computer.
+        fontSize: { ...extend.fontSize, "page-title": ["clamp(44px,8vw,80px)", { lineHeight: "0.92" }] },
       },
     },
   };

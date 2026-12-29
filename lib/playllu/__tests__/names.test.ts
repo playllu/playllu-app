@@ -15,6 +15,10 @@ describe("playlluNames", () => {
     expect(playlluNames("support@hrajfotbal.com")).toBe("support@hrajfotbal.com");
   });
 
+  it("spells organiser one way", () => {
+    expect(playlluNames("The organizer. Organizer")).toBe("The organiser. Organiser");
+  });
+
   it("does not change the table it was given", () => {
     playlluNames(strings);
     expect(strings.meta.title).toContain("Hraj Fotbal");

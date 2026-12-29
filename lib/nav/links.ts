@@ -1,3 +1,4 @@
+import type { PlaylluWords } from "@/lib/playllu/words";
 import { strings, type Strings } from "@/lib/strings";
 
 /**
@@ -12,6 +13,8 @@ import { strings, type Strings } from "@/lib/strings";
 export interface NavLink {
   href: string;
   label: string;
+  /** Left out of the bar on a narrow window, where the row would not fit. */
+  wideOnly?: boolean;
 }
 
 /**
@@ -58,6 +61,23 @@ export function primaryNavLinks(
    * somewhere other than the dashboard; this was one of the two doors doing
    * it, the other being the Profile page's.
    */
+  if (session.isAdmin) links.push({ href: "/admin", label: t.nav.admin });
+  return links;
+}
+
+/**
+ * Playllu's bar: the landing page's sections, the games and the blog. The
+ * sections are addressed through `/cities`, the landing page that never
+ * forwards a player to their own city.
+ */
+export function playlluNavLinks(session: { isAdmin?: boolean }, t: Strings, words: PlaylluWords): NavLink[] {
+  const links: NavLink[] = [
+    { href: "/cities#how", label: words.nav.how, wideOnly: true },
+    { href: "/games", label: words.nav.find },
+    { href: "/blog", label: words.nav.blog },
+    { href: "/cities#faq", label: words.nav.faq, wideOnly: true },
+    { href: "/cities#partner", label: words.nav.partner },
+  ];
   if (session.isAdmin) links.push({ href: "/admin", label: t.nav.admin });
   return links;
 }

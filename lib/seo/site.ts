@@ -78,10 +78,16 @@ export function robotsFor(site: string): MetadataRoute.Robots {
 }
 
 /** The sitemap: exactly the indexed pages, and nothing a crawler would then find noindex. */
-export function sitemapFor(site: string): MetadataRoute.Sitemap {
-  return INDEXED_PATHS.map((path) => ({
+export function sitemapFor(site: string, playlluPaths: readonly string[] = []): MetadataRoute.Sitemap {
+  const listed: MetadataRoute.Sitemap = INDEXED_PATHS.map((path) => ({
     url: path === "/" ? `${site}/` : `${site}${path}`,
     changeFrequency: path === "/" || path === "/games" ? "daily" : "monthly",
     priority: path === "/" ? 1 : path === "/games" ? 0.9 : 0.5,
   }));
+  return [...listed, ...playlluPaths.map((path) => ({ url: `${site}${path}`, changeFrequency: "weekly" as const, priority: 0.7 }))];
+}
+
+/** The same listing for Playllu's own pages, whose addresses Hraj Fotbal does not have. */
+export function playlluListing(path: string): Pick<Metadata, "robots" | "alternates"> {
+  return { robots: { index: true, follow: true }, alternates: { canonical: path } };
 }

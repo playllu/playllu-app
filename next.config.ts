@@ -188,7 +188,8 @@ const nextConfig: NextConfig = {
               { source: "/apple-touch-icon.png", destination: "/playllu/app-180.png" },
               { source: "/icons/icon-:size(192|512).png", destination: "/playllu/app-:size.png" },
             ]
-          : []),
+          : // Playllu's own pages are real 404s on Hraj Fotbal, not a 200 that says "not found".
+            ["/blog/:path*", "/cities", "/city/:path*"].map((source) => ({ source, destination: "/not-on-hraj-fotbal" }))),
         { source: "/football", destination: "/" },
         { source: "/football/:path*", destination: "/:path*" },
       ],

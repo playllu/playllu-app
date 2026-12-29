@@ -22,10 +22,16 @@
     text-transform: uppercase;
   }
 
-  /* The landing page is wider than the app, and its header and footer keep to its edges. */
-  html[data-brand="playllu"] body:has([data-testid="playllu-landing"]) :is(header, footer)[class~="max-w-shell"],
-  html[data-brand="playllu"] body:has([data-testid="playllu-landing"]) header > [class~="max-w-shell"] {
-    max-width: 1240px;
+  /*
+   * Over a photograph the header starts clear and fills in with the first
+   * 120px of scrolling. A browser without scroll timelines keeps the solid bar.
+   */
+  @supports (animation-timeline: scroll()) {
+    html[data-brand="playllu"] body:has([data-hero]) [data-testid="site-header"] {
+      animation: header-fill linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 120px;
+    }
   }
 
   /*
@@ -347,5 +353,13 @@
    */
   .badge-pill {
     @apply inline-flex shrink-0 items-center rounded-pill border-2 px-3 py-[6px] text-small font-semibold;
+  }
+}
+
+@keyframes header-fill {
+  from {
+    background-color: transparent;
+    border-color: transparent;
+    backdrop-filter: blur(0);
   }
 }

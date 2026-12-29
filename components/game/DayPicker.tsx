@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withQuery } from "@/lib/cities/links";
 import type { DayTab } from "@/lib/games/days";
 
 /**
@@ -56,11 +57,18 @@ export function DayPicker({
   tabs,
   selected,
   allLabel,
+  basePath = "/games",
+  keep = {},
 }: {
   tabs: DayTab[];
   selected: string | null;
   allLabel: string;
+  /** The page the days narrow: a Playllu city's own, or the games list. */
+  basePath?: string;
+  /** The rest of the address a tap must not lose, such as the chosen format. */
+  keep?: Record<string, string>;
 }) {
+  const dayHref = (day?: string) => withQuery(basePath, day ? { ...keep, day } : keep);
   /*
    * THE CELL, from `d488826`'s markup with the skin adapted and nothing else.
    *
@@ -140,7 +148,7 @@ export function DayPicker({
           day cells rather than sizing to its label, so the nine are one row of
           equal boxes rather than eight and a wider one. */}
       <Link
-        href="/games"
+        href={dayHref()}
         scroll={false}
         data-testid="day-tab-all"
         data-selected={selected === null ? "true" : "false"}
@@ -173,7 +181,7 @@ export function DayPicker({
           <Link
             key={tab.key}
             // Tapping the selected day clears it.
-            href={isSelected ? "/games" : `/games?day=${tab.key}`}
+            href={dayHref(isSelected ? undefined : tab.key)}
             scroll={false}
             data-testid="day-tab"
             data-day={tab.key}

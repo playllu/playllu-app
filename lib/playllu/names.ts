@@ -5,10 +5,11 @@
  * table is read rather than in forty sentences in four languages. EXACTLY
  * "Hraj Fotbal", capitals and all: "Hraj fotbal" in Czech is the instruction to
  * play football, and it stays. Email addresses stay too, because playllu.com
- * receives no mail yet.
+ * receives no mail yet. And "organiser" is spelled the way Playllu's design
+ * spells it, so one page does not carry both.
  */
 export function playlluNames<T>(value: T): T {
-  if (typeof value === "string") return value.replaceAll("Hraj Fotbal", "Playllu") as T;
+  if (typeof value === "string") return value.replaceAll("Hraj Fotbal", "Playllu").replaceAll("rganizer", "rganiser") as T;
   if (Array.isArray(value)) return value.map(playlluNames) as T;
   if (value !== null && typeof value === "object") {
     return Object.fromEntries(

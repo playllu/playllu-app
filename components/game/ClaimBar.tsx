@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CancelBookingForm } from "@/components/CancelBookingForm";
 import { WaitlistButton } from "@/components/WaitlistButton";
-import { formatCzk, formatTime } from "@/lib/format";
+import { isPlayllu } from "@/lib/brand";
+import { formatCzk, formatGameDateTime, formatTime } from "@/lib/format";
 import { claimBarState, type ClaimBarFacts } from "@/lib/games/claimBar";
 import { LeaveWaitlistControl } from "@/components/game/LeaveWaitlistControl";
 import { appCapabilities } from "@/lib/db/capabilities";
@@ -56,11 +57,15 @@ import { getLocale, getStrings } from "@/lib/i18n/server";
  * viewport; rounding the bottom corners would float it over a strip of page
  * that has nothing to do with it.
  */
-const SHELL =
-  "fixed inset-x-0 z-30 rounded-t-card bg-surface shadow-lift";
+const SHELL = `fixed inset-x-0 z-30 rounded-t-card bg-surface shadow-lift ${
+  // On a computer Playllu's bar stands still inside the booking card.
+  isPlayllu() ? "md:static md:bg-transparent md:shadow-none" : ""
+}`;
 
 /** Height floor, so the seven states are one bar rather than seven heights. */
-const INNER = "mx-auto flex w-full max-w-shell items-center gap-4 px-gutter py-3";
+const INNER = `mx-auto flex w-full max-w-shell items-center gap-4 px-gutter py-3 ${
+  isPlayllu() ? "md:flex-col md:items-stretch md:p-0 md:[&>*]:ml-0 md:[&>*]:text-left" : ""
+}`;
 
 export async function ClaimBar({
   gameId,
@@ -131,7 +136,7 @@ export async function ClaimBar({
     */
     <span
       data-testid="claim-bar-price"
-      className="shrink-0 font-display text-[22px] leading-none text-bone"
+      className={`shrink-0 font-display text-[22px] leading-none text-bone ${isPlayllu() ? "md:text-[42px]" : ""}`}
     >
       {formatCzk(priceCzk)}
       {priceCzk === PASS_REFERENCE_PRICE_CZK && (
@@ -270,6 +275,7 @@ export async function ClaimBar({
     >
       <div className={INNER}>
         {left}
+        {isPlayllu() && <p className="m-0 hidden text-body font-bold text-bone md:block">{formatGameDateTime(startsAt, locale)}</p>}
         {right}
       </div>
     </footer>

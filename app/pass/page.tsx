@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Headline } from "@/components/playllu/Headline";
 import { PassTierCard } from "@/components/pass/PassTierCard";
+import { isPlayllu } from "@/lib/brand";
 import { getSessionUser } from "@/lib/auth/session";
 import { listPassTiers } from "@/lib/pass/queries";
 import { getStrings } from "@/lib/i18n/server";
@@ -34,6 +36,39 @@ export const dynamic = "force-dynamic";
 export default async function PassPage() {
   const t = await getStrings();
   const [tiers, user] = await Promise.all([listPassTiers(), getSessionUser()]);
+
+  if (isPlayllu()) {
+    return (
+      <main data-full-bleed className="relative z-10 mx-auto w-full max-w-shell px-gutter pb-16 pt-28 md:pt-32">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="max-w-[640px]">
+            <Headline text={t.pass.title} />
+            <p className="mb-0 mt-5 text-body-lg leading-relaxed text-oat">{t.pass.lede}</p>
+          </div>
+          <div className="rounded-[20px] border border-bark px-6 py-4">
+            <p data-testid="credit-equivalence" className="m-0 font-display text-[26px] leading-none text-terracotta-light">
+              {t.pass.creditEqualsGame}
+            </p>
+            <p data-testid="pass-credit-unit" className="mb-0 mt-2 max-w-[280px] text-small text-sand">
+              {t.pass.creditUnit}
+            </p>
+          </div>
+        </div>
+        <div className="mt-9 grid gap-4 md:grid-cols-6 md:gap-5" data-testid="pass-tiers">
+          {tiers.map((tier, index) => (
+            // Three across, then two wider ones: the design's five passes.
+            <div key={tier.games} className={index < 3 ? "md:col-span-2" : "md:col-span-3"}>
+              <PassTierCard tier={tier} signedIn={user !== null} />
+            </div>
+          ))}
+        </div>
+        <section className="mt-10 max-w-[720px]">
+          <h2 className="m-0 font-display text-[30px] leading-none text-oat">{t.pass.howItWorks}</h2>
+          <p className="mb-0 mt-3 text-body-lg leading-relaxed text-sand">{t.pass.howItWorksBody}</p>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="relative z-10 mx-auto w-full max-w-shell px-gutter pb-16 pt-24">

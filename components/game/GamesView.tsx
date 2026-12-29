@@ -15,6 +15,10 @@ import {
   listRostersByGame,
   listUpcomingGames,
 } from "@/lib/games/queries";
+import { FormatFilter } from "@/components/playllu/FormatFilter";
+import { CommunityLinks } from "@/components/playllu/CommunityLinks";
+import { isPlayllu } from "@/lib/brand";
+import { getPlaylluWords } from "@/lib/playllu/server";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 
 /**
@@ -119,16 +123,23 @@ export async function GamesView({
    * days out could not be seen at all, and a skill badge on one of those rows
    * read as a rendering bug rather than as a hidden row.
    */
-  const visible = selectedDay
+  const ofDay = selectedDay
     ? games.filter(({ game }) => pragueDayKey(game.starts_at) === selectedDay)
     : games;
+
+  // Playllu's list also narrows by format (its 29 December design). A format
+  // nobody plays any more, from an old link, shows everything.
+  const formats = isPlayllu() ? [...new Set(games.flatMap(({ game }) => game.format ?? []))].sort() : [];
+  const format = formats.find((name) => name === query.format) ?? null;
+  const visible = format ? ofDay.filter(({ game }) => game.format === format) : ofDay;
+  const basePath = isPlayllu() && city ? `/${city}` : "/games";
 
   const grouped = groupByDay(visible, ({ game }) => game.starts_at, now, t, locale);
 
   return (
     <>
     {heading}
-    <main className={`relative z-10 mx-auto w-full max-w-shell px-gutter pb-16 ${heading ? "pt-6" : "pt-16"}`}>
+    <main className={`relative z-10 mx-auto w-full ${isPlayllu() ? "max-w-[724px]" : "max-w-shell"} px-gutter pb-16 ${heading ? "pt-6" : "pt-16"}`}>
       {/*
         ~~The page title, `page-title`, the step p02 draws.~~ REMOVED (round 13,
         item 16).
@@ -179,7 +190,19 @@ export async function GamesView({
         things that are actually different rather than at the top of the page
         where it separated nothing from nothing.
       */}
-      <DayPicker tabs={dayTabs} selected={selectedDay} allLabel={t.games.dayFilterAll} />
+      {isPlayllu() && (
+        <div className={`flex flex-wrap items-center justify-between gap-4 ${nextOwn ? "mt-8" : ""}`}>
+          <h2 className="m-0 font-display text-[clamp(38px,6vw,48px)] leading-[0.95] text-bone">{t.games.listTitle}</h2>
+          {formats.length > 1 && <FormatFilter formats={formats} selected={format} day={selectedDay} path={basePath} />}
+        </div>
+      )}
+      <DayPicker
+        tabs={dayTabs}
+        selected={selectedDay}
+        allLabel={t.games.dayFilterAll}
+        basePath={basePath}
+        keep={format ? { format } : undefined}
+      />
 
       {/* Between the day-picker and the list, per §4.2. Someone scanning for a
           game is the person for whom pre-buying games is worth anything. */}
@@ -228,6 +251,14 @@ export async function GamesView({
           ))}
         </div>
       )}
+
+      {games.length > 0 && visible.length === 0 && (
+        <p data-testid="none-in-format" className="mt-8 text-body-lg text-muted">
+          {(await getPlaylluWords()).noneInFormat}
+        </p>
+      )}
+
+      {isPlayllu() && <CommunityLinks />}
 
       {/* Signed in, or arrived from a cancellation. */}
       <ToastFromQuery query={query} />

@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
+import { NotificationPanel } from "@/components/playllu/NotificationPanel";
 import { dismissNotificationAction, dismissNotificationsAction } from "@/app/notifications/actions";
 import { useStrings } from "@/components/LocaleProvider";
 import { markNotificationsReadAction } from "@/app/notifications/actions";
+import { isPlayllu } from "@/lib/brand";
 import type { NotificationRow } from "@/lib/notifications/queries";
 
 /**
@@ -74,16 +76,20 @@ export function NotificationBell({
 
   const showDot = unread > 0 && !seen;
 
+  const markRead = () => {
+    setSeen(true);
+    if (!markedRef.current && unread > 0) {
+      markedRef.current = true;
+      void markNotificationsReadAction();
+    }
+  };
+
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    if (next) {
-      setSeen(true);
-      if (!markedRef.current && unread > 0) {
-        markedRef.current = true;
-        void markNotificationsReadAction();
-      }
-    }
+    // Hraj Fotbal's are read once the panel opens. Playllu's panel shows which
+    // ones are new, so there they are read once it closes.
+    if (next !== isPlayllu()) markRead();
   };
 
   return (
@@ -105,7 +111,16 @@ export function NotificationBell({
         className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border border-hairline-strong bg-surface text-bone transition-colors hover:border-hairline-volt"
       >
         <Icon name="bell" className="h-5 w-5" />
-        {showDot && (
+        {showDot && isPlayllu() && (
+          <span
+            aria-hidden
+            data-testid="notification-count"
+            className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-pill border-2 border-ink bg-live px-1 text-[11px] font-extrabold leading-none text-oat"
+          >
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
+        {showDot && !isPlayllu() && (
           <span
             aria-hidden
             data-testid="notification-dot"
@@ -123,7 +138,21 @@ export function NotificationBell({
         `open` can only become true from a click, and a click has already
         happened in a browser, so by then `document` is not in question.
       */}
+      {open && isPlayllu() && (
+        <NotificationPanel
+          items={items}
+          seen={seen}
+          canDismiss={canDismiss}
+          canDismissOne={canDismissOne}
+          onRead={markRead}
+          onClose={() => {
+            setOpen(false);
+            markRead();
+          }}
+        />
+      )}
       {open &&
+        !isPlayllu() &&
         createPortal(
           <>
             {/* The dismiss surface. A click anywhere else closes the panel,

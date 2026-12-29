@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   adminNavLinks,
   authNavLink,
+  playlluNavLinks,
   primaryNavLinks,
   signedOutNavLinks,
 } from "@/lib/nav/links";
+import { playlluWords } from "@/lib/playllu/words";
 import { strings } from "@/lib/strings";
 
 describe("primaryNavLinks", () => {
@@ -157,5 +159,23 @@ describe("signedOutNavLinks", () => {
   it("treats a session without a nickname as signed out", () => {
     // A verified account with no player row yet is mid-signup, not a player.
     expect(signedOutNavLinks({ nickname: null })).toHaveLength(2);
+  });
+});
+
+describe("playlluNavLinks", () => {
+  const words = playlluWords("en");
+
+  it("leads to the landing page's sections, the games and the blog", () => {
+    expect(playlluNavLinks({}, strings, words).map((link) => link.href)).toEqual([
+      "/cities#how",
+      "/games",
+      "/blog",
+      "/cities#faq",
+      "/cities#partner",
+    ]);
+  });
+
+  it("shows the admin door only to an admin session, and last", () => {
+    expect(playlluNavLinks({ isAdmin: true }, strings, words).at(-1)?.href).toBe("/admin");
   });
 });

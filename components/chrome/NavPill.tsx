@@ -144,7 +144,9 @@ export function NavPill() {
         changes.
       */}
       <ul
-        className="m-0 flex list-none items-stretch gap-1.5 bg-surface px-3 pt-2 shadow-lift"
+        className={`m-0 flex list-none items-stretch gap-1.5 px-3 shadow-lift ${
+          isPlayllu() ? "border-t border-hairline bg-ink pt-1" : "bg-surface pt-2"
+        }`}
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 8px)" }}
       >
         {tabs.map((tab) => {
@@ -171,9 +173,13 @@ export function NavPill() {
                  * height is.
                  */
                 className={`flex min-h-11 flex-col items-center justify-center gap-[2px] rounded-card py-2 no-underline transition-colors ${
-                  active
-                    ? "bg-volt text-ink"
-                    : "bg-surface-raised text-muted hover:text-bone"
+                  isPlayllu()
+                    ? active
+                      ? "text-volt"
+                      : "text-muted hover:text-bone"
+                    : active
+                      ? "bg-volt text-ink"
+                      : "bg-surface-raised text-muted hover:text-bone"
                 }`}
               >
                 <Icon name={tab.icon} className="h-[20px] w-[20px]" />

@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import { PhotoUpload } from "@/components/account/PhotoUpload";
 import { avatarUrl } from "@/lib/storage/avatar";
 import type { Strings } from "@/lib/strings";
@@ -93,6 +94,9 @@ export function ProfileCover({
     photoVersion,
   );
 
+  // Playllu's design shows a cover only once a player has added one.
+  const plain = isPlayllu() && !coverUrl;
+
   return (
     <div
       data-testid="profile-cover"
@@ -105,7 +109,7 @@ export function ProfileCover({
         aria-hidden
         data-testid="profile-cover-photo"
         data-own={coverUrl ? "true" : "false"}
-        className="h-full w-full object-cover object-center"
+        className={`h-full w-full object-cover object-center ${plain ? "hidden" : ""}`}
       />
 
       {/*

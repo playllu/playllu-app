@@ -8,6 +8,19 @@ import { useStrings } from "@/components/LocaleProvider";
 
 const INITIAL: PassActionState = { status: "idle" };
 
+type BuyVariant = "primary" | "quiet" | keyof typeof PILL;
+
+/** Playllu's two: the pass most people buy is filled, the others are outlined. */
+const PILL = {
+  pill: "pressable min-h-12 w-full rounded-pill bg-terracotta px-5 text-body font-extrabold text-oat disabled:opacity-60",
+  "pill-quiet":
+    "pressable min-h-12 w-full rounded-pill border border-terracotta px-5 text-body font-extrabold text-oat hover:bg-terracotta/20 disabled:opacity-60",
+} as const;
+
+function isPill(variant: BuyVariant): variant is keyof typeof PILL {
+  return variant in PILL;
+}
+
 /**
  * Buy one tier.
  *
@@ -43,7 +56,7 @@ export function BuyPassButton({
    * made all five look identical at a glance, which is the opposite of what a
    * tier list is for.
    */
-  variant?: "primary" | "quiet";
+  variant?: BuyVariant;
   signedIn: boolean;
 }) {
   const t = useStrings();
@@ -80,7 +93,7 @@ export function BuyPassButton({
           data-testid={`buy-pass-${games}`}
           data-configured="false"
           className={
-            variant === "quiet"
+            isPill(variant) ? PILL[variant] : variant === "quiet"
               ? "inline-flex min-h-11 items-center justify-center rounded-pill border-2 border-volt px-5 text-small font-bold uppercase tracking-wide text-volt transition-colors hover:bg-volt/10"
               : "inline-flex min-h-11 w-full items-center justify-center rounded-control bg-volt px-5 text-body-lg font-bold text-ink transition-colors hover:bg-volt-dim"
           }
@@ -121,7 +134,7 @@ function Submit({
 }: {
   label: string;
   games: number;
-  variant: "primary" | "quiet";
+  variant: BuyVariant;
 }) {
   const t = useStrings();
   const { pending } = useFormStatus();
@@ -131,7 +144,7 @@ function Submit({
       disabled={pending}
       data-testid={`buy-pass-${games}`}
       className={
-        variant === "quiet"
+        isPill(variant) ? PILL[variant] : variant === "quiet"
           ? /*
                VOLT TEXT AND A VOLT OUTLINE, at rest rather than on hover.
 

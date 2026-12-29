@@ -1,4 +1,5 @@
-import { profilePhotoVersion } from "@/lib/storage/photoVersions";
+import { venuePhotoUrl } from "@/lib/storage/avatar";
+import { profilePhotoVersion, venuePhotoVersion } from "@/lib/storage/photoVersions";
 import type { Metadata, Viewport } from "next";
 import { Anton, Barlow_Condensed, JetBrains_Mono, Onest } from "next/font/google";
 import localFont from "next/font/local";
@@ -23,12 +24,14 @@ import { getCurrentPlayer, getSessionUser } from "@/lib/auth/session";
 import { emailLocaleToRecord, saveEmailLocale } from "@/lib/email/recipientLocale";
 import { ReviewPrompt } from "@/components/reviews/ReviewPrompt";
 import { formatGameDateTime } from "@/lib/format";
+import { getGameById, getVenue } from "@/lib/games/queries";
 import { pendingReview } from "@/lib/reviews/pending";
 import { after } from "next/server";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 import { strings } from "@/lib/strings";
 import tailwindConfig from "@/tailwind.config";
 import "./globals.css";
+import { defaultVenuePhoto } from "@/lib/venues/defaultPhoto";
 import { NOT_INDEXED } from "@/lib/seo/site";
 import { NoSnippet } from "@/components/seo/NoSnippet";
 
@@ -306,12 +309,14 @@ export default async function RootLayout({
             */}
             <div
               className="mx-auto w-full flex-1 md:max-w-content has-[[data-full-bleed]]:max-w-none"
-              style={{ paddingBottom: "var(--tabbar-h)" }}
+              style={{ paddingBottom: isPlayllu() ? undefined : "var(--tabbar-h)" }}
             >
               {children}
-              <NoSnippet>
-                <Footer />
-              </NoSnippet>
+              {!isPlayllu() && (
+                <NoSnippet>
+                  <Footer />
+                </NoSnippet>
+              )}
               <ReviewPrompt game={await reviewPromptGame(reviewRead, locale)} />
               {/*
                 THE LAWYER'S BANNER (Texty pro web 9.2–9.3), back with the
@@ -328,6 +333,15 @@ export default async function RootLayout({
                 </Suspense>
               )}
             </div>
+
+            {/* Playllu's footer is as wide as the window, so it stands outside the reading column. */}
+            {isPlayllu() && (
+              <NoSnippet>
+                <div className="bg-cocoa" style={{ paddingBottom: "var(--tabbar-h)" }}>
+                  <Footer />
+                </div>
+              </NoSnippet>
+            )}
 
             {/* Phone widths only. On a desktop this would be a phone
                 affordance pinned to the bottom of a large screen, miles from
@@ -353,11 +367,22 @@ export default async function RootLayout({
   );
 }
 
+/** The picture of the place a game was played, for Playllu's rating card. */
+async function gameVenuePhoto(gameId: string): Promise<string | null> {
+  const game = (await getGameById(gameId))?.game;
+  if (!game) return null;
+  const image = (await getVenue(game.venue_id))?.image_path;
+  const uploaded = venuePhotoUrl(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", image, await venuePhotoVersion(image));
+  return uploaded ?? defaultVenuePhoto(game.venue);
+}
+
 /** The game the review sheet asks about, with its kick-off in the reader's language. */
 async function reviewPromptGame(
   read: ReturnType<typeof pendingReview>,
   locale: Awaited<ReturnType<typeof getLocale>>,
 ) {
   const review = await read;
-  return review ? { gameId: review.gameId, venue: review.venue, when: formatGameDateTime(review.startsAt, locale) } : null;
+  if (!review) return null;
+  const asked = { gameId: review.gameId, venue: review.venue, when: formatGameDateTime(review.startsAt, locale) };
+  return isPlayllu() ? { ...asked, photo: await gameVenuePhoto(review.gameId) } : asked;
 }

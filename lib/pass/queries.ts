@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/creditPrice";
 import { createServerSupabaseClient } from "@/lib/supabase/clients";
 
@@ -102,7 +103,7 @@ export { PASS_REFERENCE_PRICE_CZK };
  * openly a recommendation. Named here rather than compared inline so the day
  * it becomes a real number, there is one place to change.
  */
-export const MOST_POPULAR_GAMES = 12;
+export const MOST_POPULAR_GAMES = isPlayllu() ? 15 : 12;
 
 /**
  * The best discount any tier offers, as a whole percent, floored.

@@ -7,7 +7,11 @@ import { CardPills } from "@/components/game/CardPills";
 import { Icon } from "@/components/Icon";
 import { venueDisplayName } from "@/lib/venues/displayName";
 import { SpotsLeft } from "@/components/game/SpotsLeft";
+import { isPlayllu } from "@/lib/brand";
 import { formatTime } from "@/lib/format";
+import { gameEndsAt } from "@/lib/games/duration";
+import { fillTemplate } from "@/lib/i18n/template";
+import { getPlaylluWords } from "@/lib/playllu/server";
 import { gameLanguageOf } from "@/lib/games/language";
 import { venuePhotoUrl } from "@/lib/storage/avatar";
 import { gamePath } from "@/lib/games/link";
@@ -15,9 +19,7 @@ import { venuePhotoVersion } from "@/lib/storage/photoVersions";
 import { getStrings } from "@/lib/i18n/server";
 import type { RosterAvatar } from "@/lib/games/queries";
 import type { Database } from "@/lib/types/database";
-
-/** The single fallback, when a venue has no photograph of its own (R6). */
-const DEFAULT_PITCH = "/pitch-default.jpg";
+import { DEFAULT_PITCH, defaultVenuePhoto } from "@/lib/venues/defaultPhoto";
 
 type GameRowData = Database["public"]["Tables"]["games"]["Row"];
 
@@ -164,6 +166,12 @@ export async function GameCard({
    */
 }) {
   const t = await getStrings();
+  // Playllu's states (its 29 December design): LIVE with the final whistle, and
+  // a full game that offers the waitlist instead of a spot.
+  const words = isPlayllu() ? await getPlaylluWords() : null;
+  const full = bookedCount >= game.capacity;
+  const cue = words && live ? words.viewGame : words && full ? words.waitlist : t.games.cardJoinCue;
+  const quietCue = words !== null && !live && full;
 
   /*
    * THE VENUE'S PHOTOGRAPH, OR THE DEFAULT (round 13, item 24).
@@ -174,7 +182,7 @@ export async function GameCard({
    */
   const photo =
     venuePhotoUrl(supabaseUrl ?? "", venueImagePath, await venuePhotoVersion(venueImagePath)) ??
-    DEFAULT_PITCH;
+    defaultVenuePhoto(game.venue);
 
   const body = (
     <>
@@ -288,8 +296,16 @@ export async function GameCard({
         the darkest band and the middle of the card carried nothing.
       */}
       <span className="relative flex items-start justify-between gap-2">
-        <span data-testid="card-venue" className="min-w-0 flex-1 truncate text-body-lg font-bold leading-tight text-white">
-          {venueDisplayName(game.venue, pitchName)}
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+          {words && live && (
+            <span className="inline-flex items-center gap-1.5 rounded-pill bg-live px-2.5 py-0.5 text-[12px] font-extrabold uppercase tracking-[0.06em] text-oat">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-pill bg-oat motion-safe:animate-pulse" />
+              {words.live}
+            </span>
+          )}
+          <span data-testid="card-venue" className="max-w-full truncate text-body-lg font-bold leading-tight text-white">
+            {venueDisplayName(game.venue, pitchName)}
+          </span>
         </span>
         <CardPills format={game.format} language={gameLanguageOf(game.language)} indoor={game.indoor} />
       </span>
@@ -321,7 +337,7 @@ export async function GameCard({
         >
           {/* The owner's mock, 2026-11-16: a clock before the kick-off. */}
           <Icon name="clock" className="h-[18px] w-[18px] text-volt" strokeWidth={2.2} />
-          {formatTime(game.starts_at)}
+          <span className={words ? "font-display text-[24px] leading-none" : undefined}>{formatTime(game.starts_at)}</span>
         </span>
 
         {/*
@@ -357,8 +373,13 @@ export async function GameCard({
         */}
         <span data-testid="row-spots" className="shrink-0 text-body-lg">
           {live ? (
-            <span data-testid="card-live" className="badge-pill border-warn bg-warn/[.12] text-warn">
-              {t.games.playingNow}
+            <span
+              data-testid="card-live"
+              className={words ? "text-[15px] font-extrabold text-danger" : "badge-pill border-warn bg-warn/[.12] text-warn"}
+            >
+              {words
+                ? fillTemplate(words.playingUntil, { time: formatTime(gameEndsAt(game.starts_at, game.duration_minutes)) })
+                : t.games.playingNow}
             </span>
           ) : (
             <SpotsLeft bookedCount={bookedCount} capacity={game.capacity} />
@@ -394,13 +415,16 @@ export async function GameCard({
           call to action on it would be a lie about what the card does. Nor
           where the viewer already holds the spot — see `joinCue`.
         */}
-        {!past && !live && joinCue && (
+        {!past && (!live || words) && joinCue && (
           <span
             aria-hidden
             data-testid="card-join-cue"
-            className="shrink-0 rounded-pill bg-volt px-4 py-1 text-body font-bold text-ink"
+            className={`shrink-0 rounded-pill text-body font-bold ${words ? "px-5 py-2" : "px-4 py-1"} ${
+              quietCue ? "border border-oat bg-ink/60 text-bone" : "bg-volt text-ink"
+            }`}
           >
-            {t.games.cardJoinCue} →
+            {cue}
+            {!quietCue && " →"}
           </span>
         )}
       </span>
@@ -433,7 +457,10 @@ export async function GameCard({
       data-testid="game-row"
       data-game-id={game.id}
       data-past="false"
-      className="game-box pressable relative isolate block overflow-hidden rounded-card px-4 py-3 no-underline"
+      data-live={live || undefined}
+      className={`game-box pressable relative isolate block overflow-hidden rounded-card no-underline ${
+        words ? `px-5 py-4 ${live ? "border border-live" : ""}` : "px-4 py-3"
+      }`}
     >
       {body}
     </Link>

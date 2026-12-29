@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignupForm } from "./SignupForm";
+import { SignupScreen } from "@/components/playllu/SignupScreen";
 import { GoogleAuthBlock } from "@/components/auth/GoogleAuthBlock";
 import { writeProfileFromMetadata } from "./actions";
 import { signedUpDestination } from "@/lib/analytics/gtm";
@@ -51,42 +52,49 @@ export default async function SignupPage({
   const phoneCountries = phoneCountryOptions(countries);
 
   if (!user) {
+    const form = (
+      <>
+        {/* p09. Gated identically to /login — see GoogleAuthBlock. */}
+        <GoogleAuthBlock
+          label={t.auth.googleSignUp}
+          orLabel={t.auth.authOr}
+          action="signup"
+          next={next}
+        />
+
+        <SignupForm
+          next={next}
+          countries={countries}
+          phoneCountries={phoneCountries}
+          defaultPhoneCountry={DEFAULT_PHONE_COUNTRY}
+          defaultEmailLocale={locale}
+          mode="create"
+        />
+
+        {/* The way back, in the same volt-link idiom the rest of the
+            product uses for a secondary destination. */}
+        <p className="mt-6 text-center text-body text-muted">
+          {t.auth.haveAccount}{" "}
+          <Link
+            href={`/login?next=${encodeURIComponent(next)}`}
+            className="font-bold text-volt no-underline"
+          >
+            {t.auth.loginTitle}
+          </Link>
+        </p>
+      </>
+    );
+    if (isPlayllu()) return <SignupScreen title={t.auth.signupTitle} lede={t.auth.signupLede} form={form} />;
+
     return (
-      <main className={`flex-1 flex justify-center px-6 pb-16 ${isPlayllu() ? "items-start pt-24" : "items-center pt-16"}`}>
+      <main className="flex flex-1 items-center justify-center px-6 pb-16 pt-16">
         <div className="w-full max-w-sm">
           <h1 className="m-0 font-display text-page-title uppercase tracking-wide text-white">
             {t.auth.signupTitle}
           </h1>
           <p className="mt-3 text-body text-muted">{t.auth.signupLede}</p>
 
-          {/* p09. Gated identically to /login — see GoogleAuthBlock. */}
-          <GoogleAuthBlock
-            label={t.auth.googleSignUp}
-            orLabel={t.auth.authOr}
-            action="signup"
-            next={next}
-          />
-
-          <SignupForm
-            next={next}
-            countries={countries}
-            phoneCountries={phoneCountries}
-            defaultPhoneCountry={DEFAULT_PHONE_COUNTRY}
-            defaultEmailLocale={locale}
-            mode="create"
-          />
-
-          {/* The way back, in the same volt-link idiom the rest of the
-              product uses for a secondary destination. */}
-          <p className="mt-6 text-center text-body text-muted">
-            {t.auth.haveAccount}{" "}
-            <Link
-              href={`/login?next=${encodeURIComponent(next)}`}
-              className="font-bold text-volt no-underline"
-            >
-              {t.auth.loginTitle}
-            </Link>
-          </p>
+          {form}
         </div>
       </main>
     );

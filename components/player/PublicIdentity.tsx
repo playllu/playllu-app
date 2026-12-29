@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import { CountryWithFlag } from "@/components/flags/CountryWithFlag";
 import { profilePhotoVersion } from "@/lib/storage/photoVersions";
 import { initials } from "@/lib/roster/initials";
@@ -64,7 +65,9 @@ export async function PublicIdentity({
     <section data-testid="public-identity" className="relative flex items-end gap-4">
       <span
         data-testid="public-avatar"
-        className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-pill border-2 border-volt bg-surface-avatar text-[26px] font-bold text-volt"
+        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-pill border-2 border-volt bg-surface-avatar text-[26px] font-bold text-volt ${
+          isPlayllu() ? "h-24 w-24 md:h-28 md:w-28" : "h-20 w-20"
+        }`}
       >
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -79,7 +82,11 @@ export async function PublicIdentity({
       <div className="flex min-w-0 flex-col gap-[2px] pb-1">
         <h1
           data-testid="public-nickname"
-          className="m-0 truncate text-[26px] font-bold leading-tight text-white"
+          className={
+            isPlayllu()
+              ? "m-0 font-display text-[clamp(34px,7vw,60px)] leading-[0.95] text-white [overflow-wrap:anywhere]"
+              : "m-0 truncate text-[26px] font-bold leading-tight text-white"
+          }
         >
           {nickname}
         </h1>

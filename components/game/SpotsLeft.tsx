@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import { spotsLeftLabel, spotsTone, type SpotsTone } from "@/lib/games/urgency";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 
@@ -35,10 +36,10 @@ import { getLocale, getStrings } from "@/lib/i18n/server";
  * from a red two-word label.~~ The bar is red too now — see `TONE_FILL`.
  */
 const TONE_TEXT: Record<SpotsTone, string> = {
-  plenty: "text-volt",
+  plenty: isPlayllu() ? "text-bone" : "text-volt",
   few: "text-warn",
   critical: "text-danger",
-  full: "text-danger",
+  full: isPlayllu() ? "text-volt" : "text-danger",
 };
 
 /**
@@ -55,7 +56,8 @@ export const TONE_FILL: Record<SpotsTone, string> = {
   plenty: "bg-volt",
   few: "bg-warn",
   critical: "bg-danger",
-  full: "bg-danger",
+  // Playllu keeps red for a game that is being played now, so full is its accent.
+  full: isPlayllu() ? "bg-volt" : "bg-danger",
 };
 
 export async function SpotsLeft({

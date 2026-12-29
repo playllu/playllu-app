@@ -1,5 +1,6 @@
 "use client";
 
+import { isPlayllu } from "@/lib/brand";
 import { useActionState } from "react";
 import { pushDataLayer } from "@/lib/analytics/gtm";
 import { useFormStatus } from "react-dom";
@@ -32,7 +33,11 @@ function SubmitButton({ variant }: { variant: "panel" | "bar" }) {
       data-testid="join-waitlist"
       className={
         variant === "bar"
-          ? "flex min-h-[52px] shrink-0 items-center justify-center rounded-control border border-hairline-strong px-5 text-body-lg font-semibold text-bone transition-colors hover:border-hairline-volt disabled:opacity-60"
+          ? `flex min-h-[52px] shrink-0 items-center justify-center px-5 text-body-lg disabled:opacity-60 ${
+              isPlayllu()
+                ? "w-full rounded-pill bg-volt font-extrabold text-ink"
+                : "rounded-control border border-hairline-strong font-semibold text-bone transition-colors hover:border-hairline-volt"
+            }`
           : "w-full rounded-control bg-volt px-6 py-4 text-body-lg font-bold text-ink disabled:opacity-60"
       }
     >

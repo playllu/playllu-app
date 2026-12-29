@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth/signupProfile";
 import type { CountryOption } from "@/lib/auth/countries";
 import { useStrings } from "@/components/LocaleProvider";
+import { isPlayllu } from "@/lib/brand";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/locales";
 import { LinkedText } from "@/components/form/LinkedText";
 import { TERMS_RULES_ANCHOR } from "@/lib/legal";
@@ -62,6 +63,8 @@ export function SignupForm({
 }) {
   const t = useStrings();
   const creating = mode === "create";
+  // Playllu's sign-up page draws the panel around the form and the Google button together.
+  const framed = !(isPlayllu() && creating);
   const [state, formAction, pending] = useActionState(
     creating ? startSignup : finishSignup,
     initialState,
@@ -114,7 +117,7 @@ export function SignupForm({
 
   return (
     /* p09's card: one lifted box holding the whole field stack. */
-    <form action={formAction} className="lifted mt-6 flex flex-col gap-5 rounded-card p-5">
+    <form action={formAction} className={`mt-6 flex flex-col gap-5 ${framed ? "lifted rounded-card p-5" : ""}`}>
       <input type="hidden" name="next" value={next} />
 
       {creating ? (

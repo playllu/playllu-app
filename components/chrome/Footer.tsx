@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PlaylluFooter } from "@/components/playllu/PlaylluFooter";
+import { isPlayllu } from "@/lib/brand";
 import { getStrings } from "@/lib/i18n/server";
 import { gtmEnabled } from "@/lib/analytics/gtm";
 import { CookieSettingsLink } from "@/components/consent/CookieSettingsLink";
@@ -30,6 +32,8 @@ import { CookieSettingsLink } from "@/components/consent/CookieSettingsLink";
  * uppercase style in the product, and a footer link is not an eyebrow.
  */
 export async function Footer() {
+  if (isPlayllu()) return <PlaylluFooter />;
+
   const t = await getStrings();
   const { siteFooter, legal, meta } = t;
 

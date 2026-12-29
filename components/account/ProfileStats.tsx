@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import type { Locale } from "@/lib/i18n/locales";
 import { DATE_LOCALE } from "@/lib/games/days";
 import { statLabel, type StatKey } from "@/lib/profile/statLabel";
@@ -84,10 +85,14 @@ export function ProfileStats({
     */
     <section
       data-testid="profile-stats"
-      className="relative mt-7 grid grid-cols-3 gap-3"
+      className={`relative mt-7 grid grid-cols-3 ${isPlayllu() ? "gap-2 md:gap-3" : "gap-3"}`}
     >
       {cells.map((cell) => (
-        <div key={cell.key} data-testid={`profile-stat-${cell.key}`}>
+        <div
+          key={cell.key}
+          data-testid={`profile-stat-${cell.key}`}
+          className={isPlayllu() ? "rounded-[18px] border border-bark bg-surface p-4 md:p-5" : undefined}
+        >
           <div
             data-testid={`profile-stat-${cell.key}-value`}
             className="font-display text-[30px] leading-none text-white"

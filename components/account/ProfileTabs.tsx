@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import Link from "next/link";
 import type { Strings } from "@/lib/strings";
 
@@ -60,7 +61,9 @@ export function ProfileTabs({ selected, t }: { selected: ProfileTab; t: Strings 
     <nav
       data-testid="profile-tabs"
       aria-label={t.account.title}
-      className="mt-6 flex gap-5 border-b border-hairline"
+      className={
+        isPlayllu() ? "mt-6 flex gap-1 rounded-pill border border-bark bg-surface p-1" : "mt-6 flex gap-5 border-b border-hairline"
+      }
     >
       {tabs.map((tab) => {
         const isSelected = tab.key === selected;
@@ -79,11 +82,17 @@ export function ProfileTabs({ selected, t }: { selected: ProfileTab; t: Strings 
               selected underline REPLACES the hairline rather than sitting a
               pixel below it and drawing a double rule.
             */
-            className={`-mb-px border-b-2 pb-3 text-body-lg font-semibold no-underline transition-colors ${
+            className={
+              isPlayllu()
+                ? `flex min-h-11 flex-1 items-center justify-center rounded-pill text-body font-extrabold no-underline transition-colors ${
+                    isSelected ? "bg-volt text-ink" : "text-bone hover:text-volt"
+                  }`
+                : `-mb-px border-b-2 pb-3 text-body-lg font-semibold no-underline transition-colors ${
               isSelected
                 ? "border-volt text-white"
                 : "border-transparent text-muted hover:text-bone"
-            }`}
+            }`
+            }
           >
             {tab.label}
           </Link>

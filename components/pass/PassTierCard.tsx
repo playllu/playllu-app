@@ -1,7 +1,10 @@
 import { BuyPassButton } from "@/components/pass/BuyPassButton";
 import { stripePassUrl } from "@/lib/payments/stripeLinks";
 import { embeddedCheckoutEnabled } from "@/lib/payments/embeddedCheckout";
+import { isPlayllu } from "@/lib/brand";
 import { formatCzk } from "@/lib/format";
+import { fillTemplate } from "@/lib/i18n/template";
+import { getPlaylluWords } from "@/lib/playllu/server";
 import { MOST_POPULAR_GAMES, PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/queries";
 import type { PassTier } from "@/lib/pass/queries";
 import { getLocale, getStrings } from "@/lib/i18n/server";
@@ -89,6 +92,60 @@ export async function PassTierCard({
     "{days}",
     String(policy.credits.validityDays),
   );
+
+  if (isPlayllu()) {
+    const words = await getPlaylluWords();
+    const [, amount, unit] = t.pass.tierPerGame.replace("{amount}", formatCzk(tier.perGameCzk)).match(/^([\d\s.,]*)(.*)$/)!;
+    return (
+      <article
+        data-testid="pass-tier"
+        data-games={tier.games}
+        data-most-popular={mostPopular ? "true" : "false"}
+        className={`relative flex h-full flex-col rounded-[22px] p-6 ${
+          mostPopular ? "border-2 border-terracotta bg-surface" : "border border-bark"
+        }`}
+      >
+        {mostPopular && (
+          <span
+            data-testid="pass-tier-popular"
+            className="absolute -top-3.5 right-5 rounded-pill bg-terracotta px-3.5 py-1 text-small font-extrabold text-oat"
+          >
+            {t.pass.tierMostPopular}
+          </span>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="m-0 text-[16px] font-extrabold text-oat">{heading}</h2>
+          <span data-testid="pass-tier-discount" className="rounded-pill bg-terracotta px-3 py-0.5 text-small font-extrabold text-oat">
+            {fillTemplate(words.save, { n: discountPercent })}
+          </span>
+        </div>
+        <p data-testid="pass-tier-per-game" className="mb-0 mt-3 font-display leading-none">
+          <span className="text-[56px] text-oat">{amount.trim()}</span>{" "}
+          <span className="text-[24px] text-terracotta-light">{unit}</span>
+        </p>
+        <p className="mb-0 mt-3 flex flex-wrap items-baseline gap-x-3">
+          <span data-testid="pass-tier-price" className="text-[19px] font-extrabold text-oat">
+            {formatCzk(tier.priceCzk)}
+          </span>
+          <span data-testid="pass-tier-anchor" className="text-body text-sand line-through">
+            {formatCzk(anchorCzk)}
+          </span>
+        </p>
+        <p data-testid="pass-tier-expiry" className="mb-5 mt-2 text-small text-sand">
+          {expiry}
+        </p>
+        <div className="mt-auto">
+          <BuyPassButton
+            games={tier.games}
+            label={fillTemplate(words.buy, { credits: heading })}
+            signedIn={signedIn}
+            configured={embeddedCheckoutEnabled() || stripePassUrl(tier.games) !== null}
+            variant={mostPopular ? "pill" : "pill-quiet"}
+          />
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article

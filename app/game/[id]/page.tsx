@@ -11,6 +11,8 @@ import { CancelGuestsPanel } from "@/components/game/CancelGuestsPanel";
 import { refundCutoffHours } from "@/lib/policy/refundCutoff";
 import { ClaimBar } from "@/components/game/ClaimBar";
 import { ShareButton } from "@/components/game/ShareButton";
+import { GameScreen } from "@/components/playllu/GameScreen";
+import { isPlayllu } from "@/lib/brand";
 import { gamePath } from "@/lib/games/link";
 import { effectivePitchName, venueDisplayName } from "@/lib/venues/displayName";
 import { bookingBadge } from "@/lib/booking/badges";
@@ -325,6 +327,121 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
   });
 
 
+  // Playllu draws this page to its own design (`GameScreen`). The parts that DO
+  // something are made once, here, so both screens offer exactly the same.
+  const schemaScript = (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
+      }}
+    />
+  );
+  const claimBar = (
+    <ClaimBar
+      gameId={game.id}
+      bookingId={ownBooking?.booking.id ?? null}
+      /* Policy v2, decided in the query layer off the same `now` as
+         `canCancel` — see lib/booking/queries.ts. */
+      refundable={ownBooking?.refundable ?? true}
+      priceCzk={game.price_czk}
+      startsAt={game.starts_at}
+      facts={{
+        isCancelled,
+        hasStarted,
+        holdsSpot,
+        // "Paid" means NOTHING IS OWED, which credit, seed and a confirmed
+        // payment all satisfy. Read through the same badge table the account
+        // page uses, so the bar and the booking list cannot disagree about
+        // whether a player has settled.
+        bookingPaid: ownBooking
+          ? bookingBadge(
+              ownBooking.booking.status,
+              ownBooking.booking.payment_method,
+            ).tone === "paid"
+          : false,
+        amountDueCzk: ownBooking
+          ? ownBooking.booking.price_czk - ownBooking.booking.credit_applied_czk
+          : 0,
+        canCancel: ownBooking?.canCancel ?? false,
+        onWaitlist: alreadyOnList,
+        waitlistPosition: position,
+        isFull,
+        signedIn,
+      }}
+    />
+  );
+  const shareButton = (
+    <ShareButton
+      venue={game.venue}
+      when={formatGameDateTime(game.starts_at, locale)}
+      url={shareUrl}
+      spots={isFull ? null : spotsLeftLabel(bookedCount, game.capacity, locale, t)}
+      full={isFull}
+    />
+  );
+  const addGuests = ownBooking && canAddGuests > 0 && (
+    <AddGuestsPanel
+      gameId={game.id}
+      bookingId={ownBooking.booking.id}
+      canAdd={canAddGuests}
+      priceCzk={game.price_czk}
+      creditCzk={addGuestsCredit}
+      embeddedCheckout={embeddedCheckoutEnabled()}
+    />
+  );
+  const cancelGuests = ownBooking && cancellableGuests > 0 && (
+    <CancelGuestsPanel
+      gameId={game.id}
+      bookingId={ownBooking.booking.id}
+      guestCount={cancellableGuests}
+      refundable={ownBooking.refundable}
+      refundCutoffHours={guestRefundCutoffHours}
+      /* ONE GUEST IS ONE CREDIT — the ruling the whole product counts in. */
+      creditPerGuest={1}
+    />
+  );
+  const cancelledNotice = isCancelled && (
+    <p className="mt-4 rounded-control border border-hairline-strong px-4 py-3 text-small tracking-[1px] text-faint">
+      {t.games.cancelled}
+    </p>
+  );
+
+  if (isPlayllu()) {
+    return (
+      <main className="relative z-10 pb-40 md:pb-20">
+        {schemaScript}
+        <GameScreen
+          game={game}
+          title={venueDisplayName(game.venue, pitchName)}
+          venueRow={venueRow}
+          endsAt={endsAt}
+          bookedCount={bookedCount}
+          isLive={inProgress && !isCancelled}
+          canBook={canAct}
+          locale={locale}
+          roster={roster}
+          countries={rosterCountries}
+          waitlist={waitlist}
+          viewerNickname={viewerNickname}
+          organizer={organizer}
+          supabaseUrl={supabaseUrl}
+          panels={
+            <>
+              {cancelledNotice}
+              {ownBooking && <YourBookingPanel booking={ownBooking.booking} />}
+              {addGuests}
+              {cancelGuests}
+            </>
+          }
+          claim={claimBar}
+          share={shareButton}
+        />
+        <ToastFromQuery query={query} />
+      </main>
+    );
+  }
+
   return (
     <main
       /*
@@ -342,12 +459,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
         this is the standard mitigation, and it is why the payload is built by a
         pure function and serialized here rather than assembled as markup.
       */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
-        }}
-      />
+      {schemaScript}
 
       {/*
         THE ORDER OF THIS PAGE IS THE ARGUMENT IT MAKES (v1.2 §5).
@@ -427,11 +539,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
       */}
       <AvailabilityCard bookedCount={bookedCount} capacity={game.capacity} />
 
-      {isCancelled && (
-        <p className="mt-4 rounded-control border border-hairline-strong px-4 py-3 text-small tracking-[1px] text-faint">
-          {t.games.cancelled}
-        </p>
-      )}
+      {cancelledNotice}
 
       {/*
         Kicked off, and whether it is still running. `hasStarted` alone cannot
@@ -546,16 +654,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
         always is since round 40: a Credit buys a seat on any game, so the
         credit button is always a rail.
       */}
-      {ownBooking && canAddGuests > 0 && (
-        <AddGuestsPanel
-          gameId={game.id}
-          bookingId={ownBooking.booking.id}
-          canAdd={canAddGuests}
-          priceCzk={game.price_czk}
-          creditCzk={addGuestsCredit}
-          embeddedCheckout={embeddedCheckoutEnabled()}
-        />
-      )}
+      {addGuests}
 
       {/*
         CANCEL GUESTS — DIRECTLY UNDER ADD GUESTS (round 34, item 4).
@@ -570,17 +669,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
         two controls that both say "cancel" on one page is how somebody ends up
         out of a game they meant to stay in.
       */}
-      {ownBooking && cancellableGuests > 0 && (
-        <CancelGuestsPanel
-          gameId={game.id}
-          bookingId={ownBooking.booking.id}
-          guestCount={cancellableGuests}
-          refundable={ownBooking.refundable}
-          refundCutoffHours={guestRefundCutoffHours}
-          /* ONE GUEST IS ONE CREDIT — the ruling the whole product counts in. */
-          creditPerGuest={1}
-        />
-      )}
+      {cancelGuests}
 
       {/* The queue, in public. Rendered whenever the game is full or anyone is
           already waiting — an empty panel on a half-full game would be noise. */}
@@ -621,13 +710,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
         finished reading.
       */}
       <div className="mt-4">
-        <ShareButton
-          venue={game.venue}
-          when={formatGameDateTime(game.starts_at, locale)}
-          url={shareUrl}
-          spots={isFull ? null : spotsLeftLabel(bookedCount, game.capacity, locale, t)}
-          full={isFull}
-        />
+        {shareButton}
       </div>
 
       {/* Booking created, cancelled, or signed in — whichever the redirect
@@ -641,38 +724,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
         the absence of the control. Which state shows is decided by
         `claimBarState`, which has the precedence and the tests.
       */}
-      <ClaimBar
-        gameId={game.id}
-        bookingId={ownBooking?.booking.id ?? null}
-        /* Policy v2, decided in the query layer off the same `now` as
-           `canCancel` — see lib/booking/queries.ts. */
-        refundable={ownBooking?.refundable ?? true}
-        priceCzk={game.price_czk}
-        startsAt={game.starts_at}
-        facts={{
-          isCancelled,
-          hasStarted,
-          holdsSpot,
-          // "Paid" means NOTHING IS OWED, which credit, seed and a confirmed
-          // payment all satisfy. Read through the same badge table the account
-          // page uses, so the bar and the booking list cannot disagree about
-          // whether a player has settled.
-          bookingPaid: ownBooking
-            ? bookingBadge(
-                ownBooking.booking.status,
-                ownBooking.booking.payment_method,
-              ).tone === "paid"
-            : false,
-          amountDueCzk: ownBooking
-            ? ownBooking.booking.price_czk - ownBooking.booking.credit_applied_czk
-            : 0,
-          canCancel: ownBooking?.canCancel ?? false,
-          onWaitlist: alreadyOnList,
-          waitlistPosition: position,
-          isFull,
-          signedIn,
-        }}
-      />
+      {claimBar}
     </main>
   );
 }

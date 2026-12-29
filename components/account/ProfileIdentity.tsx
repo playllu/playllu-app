@@ -1,3 +1,4 @@
+import { isPlayllu } from "@/lib/brand";
 import { PhotoUpload } from "@/components/account/PhotoUpload";
 import { ProfileMeta } from "@/components/account/ProfileMeta";
 import { initials } from "@/lib/roster/initials";
@@ -103,7 +104,9 @@ export function ProfileIdentity({
         <PhotoUpload hasPhoto={Boolean(photoPath)} photoVersion={photoVersion}>
           <span
             data-testid="account-avatar"
-            className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-pill border-2 border-volt bg-surface text-2xl font-extrabold text-volt"
+            className={`flex shrink-0 items-center justify-center overflow-hidden rounded-pill border-2 border-volt bg-surface text-2xl font-extrabold text-volt ${
+              isPlayllu() ? "h-24 w-24 md:h-28 md:w-28" : "h-20 w-20"
+            }`}
           >
             {photoUrl ? (
               /* A public-bucket URL at 80px. `next/image` would proxy it
@@ -123,7 +126,11 @@ export function ProfileIdentity({
         <div className="flex min-w-0 flex-col gap-[2px] pb-1">
           <h1
             data-testid="account-nickname"
-            className="m-0 truncate text-[26px] font-bold leading-tight text-white"
+            className={
+              isPlayllu()
+                ? "m-0 font-display text-[clamp(34px,7vw,60px)] leading-[0.95] text-white [overflow-wrap:anywhere]"
+                : "m-0 truncate text-[26px] font-bold leading-tight text-white"
+            }
           >
             {nickname}
           </h1>
