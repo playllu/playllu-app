@@ -326,6 +326,10 @@ export interface Database {
           updated_at?: string;
           /** 20261222100000 — whose games this player sees first; null until they choose. */
           home_city?: string | null;
+          /** 20261229200000 — which of the city's sports they play; empty until asked. */
+          sports?: string[];
+          /** 20261229200000 — asked where volleyball is played. Null: never asked. */
+          gender?: string | null;
           // Phase 2 (migration 21). Nullable without exception: the players who
           // predate Phase 2 supplied none of this, and a default would assert a
           // nationality and an ability on their behalf. Written by
@@ -416,6 +420,8 @@ export interface Database {
           country?: string | null;
           skill_level?: SkillLevel | null;
           positions?: string[];
+          sports?: string[];
+          gender?: string | null;
         };
         Relationships: [];
       };
@@ -1962,6 +1968,24 @@ export interface Database {
           p_skill_level: SkillLevel;
           p_marketing_opt_in?: boolean;
           p_phone?: string | null;
+        };
+        Returns: string;
+      };
+
+      /** 20261229200000 — v2 plus the city, its sports and gender. Playllu's sign-up. */
+      complete_signup_v3: {
+        Args: {
+          p_nickname: string;
+          p_gdpr_consent: boolean;
+          p_tos_accepted: boolean;
+          p_tos_version: string;
+          p_country: string;
+          p_skill_level: SkillLevel;
+          p_marketing_opt_in?: boolean;
+          p_phone?: string | null;
+          p_city?: string | null;
+          p_sports?: string[];
+          p_gender?: string | null;
         };
         Returns: string;
       };

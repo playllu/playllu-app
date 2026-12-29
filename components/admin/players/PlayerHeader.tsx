@@ -3,6 +3,9 @@ import { CountryFlag } from "@/components/flags/CountryFlag";
 import { PlayerTags } from "@/components/admin/players/PlayerTags";
 import { playerKind } from "@/lib/admin/players/segments";
 import { countryName } from "@/lib/auth/countries";
+import { isPlayllu } from "@/lib/brand";
+import { isGender } from "@/lib/cities/signUp";
+import { playlluWords } from "@/lib/playllu/words";
 import { formatDate, formatTime } from "@/lib/format";
 import { initials } from "@/lib/roster/initials";
 import { strings } from "@/lib/strings";
@@ -121,6 +124,14 @@ export function PlayerHeader({
               </li>
             )}
             {skill && <li data-testid="admin-player-skill">{skill}</li>}
+            {isPlayllu() && player.home_city && (
+              <li data-testid="admin-player-city">
+                {[player.home_city.replaceAll("-", " "), ...(player.sports ?? [])].map(capitalised).join(" · ")}
+              </li>
+            )}
+            {isGender(player.gender) && (
+              <li data-testid="admin-player-gender">{playlluWords("en").signup.genders[player.gender]}</li>
+            )}
             {kind !== "shadow" && (
               <li>
                 <time dateTime={player.created_at} data-testid="admin-player-joined" className="tabular-nums">
@@ -157,4 +168,9 @@ export function PlayerHeader({
       </section>
     </>
   );
+}
+
+/** "ho chi minh city" → "Ho Chi Minh City". */
+function capitalised(name: string): string {
+  return name.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

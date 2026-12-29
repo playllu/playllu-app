@@ -4,9 +4,15 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { updateProfileAction, type ProfileActionState } from "@/app/account/actions";
 import { ChangeEmailForm } from "@/components/account/SecurityForms";
-import { useStrings } from "@/components/LocaleProvider";
+import { useLocale, useStrings } from "@/components/LocaleProvider";
 import { POSITIONS, type Position } from "@/lib/players/positions";
 import type { CountryOption } from "@/lib/auth/countries";
+import { Select } from "@/components/form/Select";
+import { GenderChoice, SportChoice } from "@/components/playllu/WhereYouPlay";
+import type { City } from "@/lib/cities/catalog";
+import { asksGender, asksSport, citySports, isGender } from "@/lib/cities/signUp";
+import type { CityWords } from "@/lib/playllu/strings";
+import { playlluWords } from "@/lib/playllu/words";
 import { PhoneField, type PhoneCountryChoice } from "@/components/form/PhoneField";
 import type { SkillLevel } from "@/lib/auth/signupProfile";
 
@@ -25,6 +31,8 @@ export interface ProfileDetailsProps {
   /** Round 41 — the prefix picker's choices, and the stored number split for it. */
   phoneCountries: PhoneCountryChoice[];
   phoneParts: { country: string; national: string };
+  /** Playllu: the player's city, for the questions only some cities ask. */
+  plays?: { city: City; t: CityWords; sports: string[]; gender: string | null } | null;
 }
 
 /**
@@ -48,6 +56,8 @@ export interface ProfileDetailsProps {
  */
 export function ProfileDetails(props: ProfileDetailsProps) {
   const t = useStrings();
+  const words = playlluWords(useLocale()).signup;
+  const plays = props.plays;
   const [state, formAction] = useActionState(updateProfileAction, INITIAL);
   const [editing, setEditing] = useState(false);
   /** The email disclosure, which is deliberately not part of the edit form. */
@@ -112,6 +122,19 @@ export function ProfileDetails(props: ProfileDetailsProps) {
             testId="country"
           />
           <Row label={t.profile.phone} value={props.phone} testId="phone" />
+          {plays && asksSport(plays.city) && (
+            <Row
+              label={words.sport}
+              value={citySports(plays.city)
+                .filter((sport) => plays.sports.includes(sport))
+                .map((sport) => plays.t[sport])
+                .join(" · ")}
+              testId="sports"
+            />
+          )}
+          {plays && asksGender(plays.city) && (
+            <Row label={words.gender} value={isGender(plays.gender) ? words.genders[plays.gender] : null} testId="gender" />
+          )}
 
           {/*
             EMAIL, WITH ITS OWN CONTROL RIGHT HERE.
@@ -234,19 +257,15 @@ export function ProfileDetails(props: ProfileDetailsProps) {
         </fieldset>
 
         <Field label={t.profile.skillLevel} htmlFor="skill" error={fieldError(state, "skill", t)}>
-          <select
+          <Select
             id="skill"
             name="skill"
+            label={t.profile.skillLevel}
+            options={SKILLS.map((level) => ({ value: level, label: t.auth[skillKey(level)] }))}
+            placeholder={t.profile.notSet}
             defaultValue={props.skillLevel ?? ""}
             className={FIELD}
-          >
-            <option value="">{t.profile.notSet}</option>
-            {SKILLS.map((level) => (
-              <option key={level} value={level}>
-                {t.auth[skillKey(level)]}
-              </option>
-            ))}
-          </select>
+          />
         </Field>
 
         <Field
@@ -254,20 +273,19 @@ export function ProfileDetails(props: ProfileDetailsProps) {
           htmlFor="country"
           error={fieldError(state, "country", t)}
         >
-          <select
+          <Select
             id="country"
             name="country"
+            label={t.profile.nationality}
+            options={props.countries.map(({ code, name }) => ({ value: code, label: name, flag: code }))}
+            placeholder={t.profile.notSet}
             defaultValue={props.country ?? ""}
             className={FIELD}
-          >
-            <option value="">{t.profile.notSet}</option>
-            {props.countries.map((country) => (
-              <option key={country.code} value={country.code}>
-                {country.flag} {country.name}
-              </option>
-            ))}
-          </select>
+          />
         </Field>
+
+        {plays && asksSport(plays.city) && <SportChoice t={plays.t} city={plays.city} chosen={plays.sports} />}
+        {plays && asksGender(plays.city) && <GenderChoice chosen={plays.gender ?? ""} />}
 
         <Field
           label={t.profile.phone}

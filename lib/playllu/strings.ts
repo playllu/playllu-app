@@ -1,3 +1,5 @@
+import type { DropdownOption } from "@/components/form/Dropdown";
+import type { City } from "@/lib/cities/catalog";
 import type { Locale } from "@/lib/i18n/locales";
 
 /**
@@ -337,7 +339,28 @@ export function playlluStrings(locale: Locale, refundCutoffHours: number): Playl
   };
 }
 
+/** What a city's name and sports are called: the little of this table that a form in the browser needs. */
+export type CityWords = Pick<
+  PlaylluStrings,
+  "football" | "volleyball" | "basketball" | "comingSoon" | "chooseCity" | "cityNames"
+>;
+
+export function cityWords(t: PlaylluStrings): CityWords {
+  const { football, volleyball, basketball, comingSoon, chooseCity, cityNames } = t;
+  return { football, volleyball, basketball, comingSoon, chooseCity, cityNames };
+}
+
 /** A city's name in the reader's language; a new city shows the name on its row. */
-export function cityName(t: PlaylluStrings, city: { slug: string; name: string }): string {
+export function cityName(t: Pick<CityWords, "cityNames">, city: { slug: string; name: string }): string {
   return t.cityNames[city.slug] ?? city.name;
+}
+
+/** The cities in a dropdown, the ones that are only announced marked as such. */
+export function cityOptions(cities: readonly City[], t: CityWords): DropdownOption[] {
+  return cities.map((city) => ({
+    value: city.slug,
+    label: cityName(t, city),
+    flag: city.countryCode,
+    note: city.status === "live" ? undefined : t.comingSoon.toLocaleLowerCase(),
+  }));
 }

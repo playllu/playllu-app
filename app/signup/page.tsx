@@ -10,6 +10,9 @@ import { signedUpDestination } from "@/lib/analytics/gtm";
 import { getSessionUser, getCurrentPlayer } from "@/lib/auth/session";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 import { countryOptions } from "@/lib/auth/countries";
+import { currentCity, listCities } from "@/lib/cities/server";
+import { getPlaylluStrings } from "@/lib/playllu/server";
+import { cityWords } from "@/lib/playllu/strings";
 import { DEFAULT_PHONE_COUNTRY, phoneCountryOptions } from "@/lib/auth/phone";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,6 +54,14 @@ export default async function SignupPage({
   // Round 41: the same list with each calling code, for the phone prefix.
   const phoneCountries = phoneCountryOptions(countries);
 
+  // Playllu asks where they want to play, starting from the city they came from.
+  const where = isPlayllu()
+    ? {
+        where: { cities: await listCities(), t: cityWords(await getPlaylluStrings()) },
+        suggestedCity: (await currentCity())?.slug,
+      }
+    : {};
+
   if (!user) {
     const form = (
       <>
@@ -68,6 +79,7 @@ export default async function SignupPage({
           phoneCountries={phoneCountries}
           defaultPhoneCountry={DEFAULT_PHONE_COUNTRY}
           defaultEmailLocale={locale}
+          {...where}
           mode="create"
         />
 
@@ -144,6 +156,7 @@ export default async function SignupPage({
           phoneCountries={phoneCountries}
           defaultPhoneCountry={DEFAULT_PHONE_COUNTRY}
           defaultEmailLocale={locale}
+          {...where}
           mode="finish"
         />
       </div>

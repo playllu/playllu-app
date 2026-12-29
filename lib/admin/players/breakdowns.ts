@@ -1,5 +1,6 @@
 import { normaliseCountry } from "@/lib/auth/countries";
 import type { DirectoryPlayer } from "@/lib/admin/players/types";
+import { GENDERS, type Gender } from "@/lib/cities/signUp";
 import type { SkillLevel } from "@/lib/types/database";
 
 /**
@@ -58,4 +59,15 @@ export function skillBreakdown(players: DirectoryPlayer[]): SkillRow[] {
   }));
   rows.push({ key: "unset", value: counted.filter((player) => player.skillLevel === null).length });
   return rows.filter((row) => row.value > 0);
+}
+
+/**
+ * Over the players who were ASKED. Prague's never are, so "not set" would be
+ * most of the chart and say nothing about Bangkok's games.
+ */
+export function genderBreakdown(players: DirectoryPlayer[]): { key: Gender; value: number }[] {
+  const counted = players.filter((player) => player.kind === "counted");
+  return GENDERS.map((key) => ({ key, value: counted.filter((player) => player.gender === key).length })).filter(
+    (row) => row.value > 0,
+  );
 }

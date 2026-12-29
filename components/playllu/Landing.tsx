@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { Arrow } from "@/components/playllu/Arrow";
 import { BlogCard } from "@/components/playllu/BlogCard";
+import { CityChoice } from "@/components/playllu/CityChoice";
 import { CityCard } from "@/components/playllu/CityCard";
 import { HeroVideo } from "@/components/playllu/HeroVideo";
 import { PartnerActions } from "@/components/playllu/PartnerActions";
@@ -10,8 +11,9 @@ import { Reel } from "@/components/playllu/Reel";
 import { ReviewPlaceholders } from "@/components/playllu/ReviewPlaceholders";
 import { SocialIcon, type Social } from "@/components/playllu/SocialIcon";
 import { StatsPreview } from "@/components/playllu/StatsPreview";
+import { getCurrentPlayer } from "@/lib/auth/session";
 import { featuredPosts } from "@/lib/blog/posts";
-import { suggestCity, type City } from "@/lib/cities/catalog";
+import { findCity, suggestCity, type City } from "@/lib/cities/catalog";
 import { cityPhoto } from "@/lib/cities/photos";
 import { listCities } from "@/lib/cities/server";
 import { listUpcomingGames } from "@/lib/games/queries";
@@ -41,16 +43,31 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
  * THE DESIGN'S TIKTOK AND YOUTUBE TILES wait for a handle and a channel; the
  * WhatsApp and Telegram groups stand there, because those two exist.
  */
-export async function Landing() {
-  const [t, words, locale, allCities, requestHeaders] = await Promise.all([
+export async function Landing({ showAllCities = false }: { showAllCities?: boolean }) {
+  const [t, words, locale, allCities, requestHeaders, player] = await Promise.all([
     getPlaylluStrings(),
     getPlaylluWords(),
     getLocale(),
     listCities(),
     headers(),
+    getCurrentPlayer(),
   ]);
   const { cities, suggested } = suggestCity(allCities, requestHeaders.get("x-vercel-ip-country"));
   const thisWeek = await gamesThisWeek(cities);
+  // Signed in: their own city, whatever country they are in today.
+  const home = findCity(cities, player?.home_city);
+  const title = <h2 className={TITLE}>{t.citiesTitle}</h2>;
+  const card = (city: City) => (
+    <CityCard
+      key={city.slug}
+      city={city}
+      t={t}
+      words={words}
+      locale={locale}
+      gamesThisWeek={thisWeek.get(city.slug) ?? 0}
+      suggested={!home && city === suggested}
+    />
+  );
 
   return (
     <main data-full-bleed data-hero data-testid="playllu-landing" className="relative z-10 bg-ground text-oat">
@@ -59,23 +76,24 @@ export async function Landing() {
 
       <section id="cities" className={`${SECTION} scroll-mt-12 bg-oat text-cocoa`}>
         <div className={`${WRAP} flex flex-col gap-8 md:gap-10`}>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className={TITLE}>{t.citiesTitle}</h2>
-            <p className="m-0 text-body-lg text-bark">{t.citiesHint}</p>
-          </div>
-          <div className={`grid gap-4 md:gap-5 ${cities.length % 3 === 0 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-            {cities.map((city) => (
-              <CityCard
-                key={city.slug}
-                city={city}
-                t={t}
-                words={words}
-                locale={locale}
-                gamesThisWeek={thisWeek.get(city.slug) ?? 0}
-                suggested={city === suggested}
-              />
-            ))}
-          </div>
+          {home ? (
+            <CityChoice
+              title={title}
+              own={card(home)}
+              others={cities.filter((city) => city !== home).map(card)}
+              startOpen={showAllCities}
+            />
+          ) : (
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                {title}
+                <p className="m-0 text-body-lg text-bark">{t.citiesHint}</p>
+              </div>
+              <div className={`grid gap-4 md:gap-5 ${cities.length % 3 === 0 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+                {cities.map(card)}
+              </div>
+            </>
+          )}
         </div>
       </section>
 

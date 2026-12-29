@@ -7,7 +7,7 @@ import { isPlayllu } from "@/lib/brand";
 // "All cities" has to work for someone whose city is already known.
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-export default function CitiesPage() {
+export default async function CitiesPage({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   if (!isPlayllu()) notFound();
-  return <Landing />;
+  return <Landing showAllCities={(await searchParams).all !== undefined} />;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { startSignup, finishSignup, type SignupFormState } from "./actions";
 import { NICKNAME_MAX_LENGTH } from "@/lib/auth/nickname";
@@ -14,6 +14,11 @@ import type { CountryOption } from "@/lib/auth/countries";
 import { useStrings } from "@/components/LocaleProvider";
 import { isPlayllu } from "@/lib/brand";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/locales";
+import type { City } from "@/lib/cities/catalog";
+import type { CityWords } from "@/lib/playllu/strings";
+import { Select } from "@/components/form/Select";
+import { CheckYourInbox } from "@/components/playllu/CheckYourInbox";
+import { WhereYouPlay } from "@/components/playllu/WhereYouPlay";
 import { LinkedText } from "@/components/form/LinkedText";
 import { TERMS_RULES_ANCHOR } from "@/lib/legal";
 import { PhoneField, type PhoneCountryChoice } from "@/components/form/PhoneField";
@@ -50,6 +55,8 @@ export function SignupForm({
   phoneCountries,
   defaultPhoneCountry,
   defaultEmailLocale,
+  where = null,
+  suggestedCity = "",
   mode = "create",
 }: {
   next: string;
@@ -59,6 +66,10 @@ export function SignupForm({
   defaultPhoneCountry: string;
   /** Round 41 — the language the site is showing: the browser's, unless chosen. */
   defaultEmailLocale: Locale;
+  /** Playllu: where somebody can say they play. Hraj Fotbal is one city and asks nothing. */
+  where?: { cities: City[]; t: CityWords } | null;
+  /** The city this visitor opened last, already chosen in the list. */
+  suggestedCity?: string;
   mode?: "create" | "finish";
 }) {
   const t = useStrings();
@@ -80,6 +91,8 @@ export function SignupForm({
     React reuses the existing DOM nodes and the defaults are ignored.
   */
   const v = state.values;
+  const [city, setCity] = useState(suggestedCity);
+  const cityCountry = where?.cities.find(({ slug }) => slug === city)?.countryCode;
 
   /*
     WHY THE NON-TEXT CONTROLS ARE KEYED.
@@ -99,8 +112,15 @@ export function SignupForm({
   */
   const valuesKey = JSON.stringify(v ?? null);
 
+  // The refusal can be a screen above the button that was pressed.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.status === "error") form.current?.querySelector("[role=alert]")?.scrollIntoView({ block: "center" });
+  }, [state]);
+
   // The waiting room between `signUp()` and a verified email. Production
   // reaches this; the local stack, with confirmations off, never does.
+  if (state.status === "verify" && isPlayllu()) return <CheckYourInbox email={state.email ?? ""} next={state.next ?? next} />;
   if (state.status === "verify") {
     return (
       <div className="mt-8 flex flex-col gap-4">
@@ -117,7 +137,7 @@ export function SignupForm({
 
   return (
     /* p09's card: one lifted box holding the whole field stack. */
-    <form action={formAction} className={`mt-6 flex flex-col gap-5 ${framed ? "lifted rounded-card p-5" : ""}`}>
+    <form ref={form} action={formAction} className={`mt-6 flex flex-col gap-5 ${framed ? "lifted rounded-card p-5" : ""}`}>
       <input type="hidden" name="next" value={next} />
 
       {creating ? (
@@ -134,6 +154,16 @@ export function SignupForm({
               className={FIELD_CLASS}
             />
             <FieldError show={state.field === "email"} message={state.message} />
+            {state.taken && (
+              <span data-testid="email-taken" className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold">
+                <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-volt">
+                  {t.auth.loginTitle}
+                </Link>
+                <Link href="/login/reset?action=login" className="text-volt">
+                  {t.auth.forgotPasswordLink}
+                </Link>
+              </span>
+            )}
           </label>
 
           <label className="flex flex-col gap-2">
@@ -152,6 +182,19 @@ export function SignupForm({
         </>
       ) : null}
 
+      {where && (
+        <WhereYouPlay
+          key={`where-${valuesKey}`}
+          t={where.t}
+          cities={where.cities}
+          city={city}
+          onCity={setCity}
+          sports={v?.sports ?? []}
+          gender={v?.gender ?? ""}
+          error={(field) => <FieldError show={state.field === field} message={state.message} />}
+        />
+      )}
+
       <label className="flex flex-col gap-2">
         <span className={LABEL_CLASS}>{t.auth.nicknameLabel}</span>
         <input
@@ -168,33 +211,28 @@ export function SignupForm({
       </label>
 
       {/*
-        A native <select> rather than a custom listbox, deliberately. Type-to-jump
-        (contract §3.1) is behaviour every platform already implements here and
-        nobody reimplements correctly: typing "cz" on a phone opens the native
-        picker's own search, and on a desktop jumps the list. A bespoke combobox
-        would have to rebuild keyboard handling, screen-reader semantics and the
-        mobile sheet to arrive back where this starts.
+        Hraj Fotbal keeps the native <select>. Playllu has its own list on a
+        desktop (Jachym, 29 Dec 2026): the native one matched typing against the
+        flag in front of each name, so a letter never jumped anywhere, and it
+        opened upwards when the window was short. See `form/Dropdown`.
       */}
-      <label className="flex flex-col gap-2">
-        <span className={LABEL_CLASS}>{t.auth.countryLabel}</span>
-        <select
+      <div className="flex flex-col gap-2">
+        <label htmlFor="signup-country" className={LABEL_CLASS}>
+          {t.auth.countryLabel}
+        </label>
+        <Select
+          id="signup-country"
           key={`country-${valuesKey}`}
           name="country"
+          label={t.auth.countryLabel}
+          options={countries.map(({ code, name }) => ({ value: code, label: name, flag: code }))}
+          placeholder={t.auth.countryPlaceholder}
           required
           defaultValue={v?.country ?? ""}
           className={FIELD_CLASS}
-        >
-          <option value="" disabled>
-            {t.auth.countryPlaceholder}
-          </option>
-          {countries.map((country) => (
-            <option key={country.code} value={country.code}>
-              {country.flag} {country.name}
-            </option>
-          ))}
-        </select>
+        />
         <FieldError show={state.field === "country"} message={state.message} />
-      </label>
+      </div>
 
       <fieldset className="flex flex-col gap-2 border-0 p-0">
         <legend className={LABEL_CLASS}>{t.auth.skillLabel}</legend>
@@ -244,7 +282,7 @@ export function SignupForm({
         <PhoneField
           key={`phone-${valuesKey}`}
           options={phoneCountries}
-          defaultCountry={v?.phoneCountry || defaultPhoneCountry}
+          defaultCountry={v?.phoneCountry || cityCountry || defaultPhoneCountry}
           defaultNumber={v?.phone ?? ""}
           countryLabel={t.auth.phoneCountryLabel}
           inputId="signup-phone"
@@ -325,23 +363,22 @@ export function SignupForm({
           otherwise — so most people never touch it; each option is named in
           its own language, like the switcher's.
         */}
-        <label className="flex flex-col gap-2">
-          <span className={LABEL_CLASS}>{t.auth.emailLocaleLabel}</span>
-          <select
+        <div className="flex flex-col gap-2">
+          <label htmlFor="signup-email-locale" className={LABEL_CLASS}>
+            {t.auth.emailLocaleLabel}
+          </label>
+          <Select
+            id="signup-email-locale"
             key={`email-locale-${valuesKey}`}
             name="email_locale"
-            data-testid="signup-email-locale"
+            testId="signup-email-locale"
+            label={t.auth.emailLocaleLabel}
+            options={LOCALES.map((locale) => ({ value: locale, label: LOCALE_LABELS[locale].full }))}
             defaultValue={v?.emailLocale || defaultEmailLocale}
             className={FIELD_CLASS}
-          >
-            {LOCALES.map((locale) => (
-              <option key={locale} value={locale}>
-                {LOCALE_LABELS[locale].full}
-              </option>
-            ))}
-          </select>
+          />
           <span className="text-xs opacity-50">{t.auth.emailLocaleHint}</span>
-        </label>
+        </div>
       </div>
 
       <button

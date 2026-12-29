@@ -99,6 +99,7 @@ export async function listPlayerDirectory(now: number = Date.now()): Promise<Dir
       createdAt: player.created_at,
       country: player.country,
       skillLevel: player.skill_level,
+      gender: player.gender ?? null,
       marketingOptIn: player.marketing_opt_in,
       city,
       balanceCzk: balances.get(player.id) ?? 0,

@@ -19,6 +19,7 @@ export function aPlayer(overrides: Partial<DirectoryPlayer> = {}): DirectoryPlay
     createdAt: "2026-09-01T10:00:00Z",
     country: null,
     skillLevel: null,
+    gender: null,
     marketingOptIn: false,
     city: "prague",
     balanceCzk: 0,

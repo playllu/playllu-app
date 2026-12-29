@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { CountryFlag } from "@/components/flags/CountryFlag";
+import { Dropdown } from "@/components/form/Dropdown";
+import { isPlayllu } from "@/lib/brand";
 
 export interface PhoneCountryChoice {
   code: string;
@@ -55,6 +57,28 @@ export function PhoneField({
 
   return (
     <div className="flex gap-2">
+      {isPlayllu() ? (
+        <Dropdown
+          // Sign-up suggests the prefix of the chosen city; the number stays.
+          key={defaultCountry}
+          name="phone_country"
+          label={countryLabel}
+          testId="phone-country"
+          options={options.map(({ code, name, dial }) => ({ value: code, label: name, flag: code, note: dial }))}
+          defaultValue={defaultCountry}
+          className={inputClassName}
+          panelClassName="w-[min(320px,80vw)]"
+        >
+          {(chosen) => (
+            <>
+              <CountryFlag code={chosen?.flag} size="profile" />
+              <span data-testid="phone-dial" className="tabular-nums">
+                {chosen?.note}
+              </span>
+            </>
+          )}
+        </Dropdown>
+      ) : (
       <div
         data-testid="phone-country"
         data-country={selected?.code ?? ""}
@@ -88,6 +112,7 @@ export function PhoneField({
           ))}
         </select>
       </div>
+      )}
 
       <input
         id={inputId}

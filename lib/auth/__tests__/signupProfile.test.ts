@@ -5,6 +5,7 @@ import {
   profileFromMetadata,
   signupMetadata,
 } from "@/lib/auth/signupProfile";
+import { FALLBACK_CITIES } from "@/lib/cities/catalog";
 import { TERMS_VERSION } from "@/lib/legal";
 
 /** A form whose every field is valid, so each case varies exactly one thing. */
@@ -238,5 +239,52 @@ describe("profileFromMetadata", () => {
 
   it("treats a blank phone as no phone", () => {
     expect(profileFromMetadata({ ...good, phone: "   " }, "a@b.com")?.phone).toBeNull();
+  });
+});
+
+/** Playllu's questions: the city, and what only some cities ask. */
+describe("where somebody plays", () => {
+  const cities = FALLBACK_CITIES;
+  const send = (fields: Record<string, string>, sports: string[] = []) => ({
+    ...form(fields),
+    getAll: (name: string) => (name === "sports" ? sports : []),
+  });
+
+  it("asks for a city first, before the nickname", () => {
+    expect(parseSignupForm(send({ nickname: "!" }), cities)).toMatchObject({ ok: false, field: "city" });
+    expect(parseSignupForm(send({ city: "atlantis" }), cities)).toMatchObject({ ok: false, field: "city" });
+  });
+
+  it("asks a Prague player for nothing more, and ignores what was sent anyway", () => {
+    const parsed = parseSignupForm(send({ city: "prague", gender: "male" }, ["volleyball"]), cities);
+    expect(parsed).toMatchObject({ ok: true, value: { city: "prague", sports: ["football"], gender: null } });
+  });
+
+  it("asks a Bangkok player which sports and their gender", () => {
+    expect(parseSignupForm(send({ city: "bangkok", gender: "female" }), cities)).toMatchObject({ field: "sports" });
+    expect(parseSignupForm(send({ city: "bangkok" }, ["volleyball"]), cities)).toMatchObject({ field: "gender" });
+    expect(parseSignupForm(send({ city: "bangkok", gender: "robot" }, ["volleyball"]), cities)).toMatchObject({ field: "gender" });
+    expect(parseSignupForm(send({ city: "bangkok", gender: "undisclosed" }, ["football", "volleyball"]), cities)).toMatchObject({
+      ok: true,
+      value: { city: "bangkok", sports: ["volleyball", "football"], gender: "undisclosed" },
+    });
+  });
+
+  it("survives the trip through the inbox", () => {
+    const parsed = parseSignupForm(send({ city: "bangkok", gender: "female" }, ["volleyball"]), cities);
+    if (!parsed.ok) throw new Error("not parsed");
+    expect(profileFromMetadata(signupMetadata(parsed.value), "player@example.com")).toMatchObject({
+      city: "bangkok",
+      sports: ["volleyball"],
+      gender: "female",
+    });
+  });
+
+  it("still lets in somebody whose mail was sent before these questions", () => {
+    const parsed = parseSignupForm(form());
+    if (!parsed.ok) throw new Error("not parsed");
+    const old = signupMetadata(parsed.value);
+    expect(old).not.toHaveProperty("home_city");
+    expect(profileFromMetadata(old, "player@example.com")).toMatchObject({ city: null, sports: [], gender: null });
   });
 });

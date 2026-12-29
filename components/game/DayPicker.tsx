@@ -58,7 +58,6 @@ export function DayPicker({
   selected,
   allLabel,
   basePath = "/games",
-  keep = {},
 }: {
   tabs: DayTab[];
   selected: string | null;
@@ -66,9 +65,8 @@ export function DayPicker({
   /** The page the days narrow: a Playllu city's own, or the games list. */
   basePath?: string;
   /** The rest of the address a tap must not lose, such as the chosen format. */
-  keep?: Record<string, string>;
 }) {
-  const dayHref = (day?: string) => withQuery(basePath, day ? { ...keep, day } : keep);
+  const dayHref = (day?: string) => withQuery(basePath, { day });
   /*
    * THE CELL, from `d488826`'s markup with the skin adapted and nothing else.
    *

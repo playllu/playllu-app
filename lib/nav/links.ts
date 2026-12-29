@@ -13,8 +13,6 @@ import { strings, type Strings } from "@/lib/strings";
 export interface NavLink {
   href: string;
   label: string;
-  /** Left out of the bar on a narrow window, where the row would not fit. */
-  wideOnly?: boolean;
 }
 
 /**
@@ -66,17 +64,16 @@ export function primaryNavLinks(
 }
 
 /**
- * Playllu's bar: the landing page's sections, the games and the blog. The
- * sections are addressed through `/cities`, the landing page that never
- * forwards a player to their own city.
+ * Playllu's bar, in the founders' order (Jachym, 29 Dec 2026). Home is
+ * `/cities`, the landing page that never forwards a player to their own city.
  */
 export function playlluNavLinks(session: { isAdmin?: boolean }, t: Strings, words: PlaylluWords): NavLink[] {
   const links: NavLink[] = [
-    { href: "/cities#how", label: words.nav.how, wideOnly: true },
-    { href: "/games", label: words.nav.find },
-    { href: "/blog", label: words.nav.blog },
-    { href: "/cities#faq", label: words.nav.faq, wideOnly: true },
+    { href: "/cities", label: t.nav.homeShort },
+    { href: "/games", label: t.nav.games },
+    { href: "/cities#faq", label: words.nav.faq },
     { href: "/cities#partner", label: words.nav.partner },
+    { href: "/blog", label: words.nav.blog },
   ];
   if (session.isAdmin) links.push({ href: "/admin", label: t.nav.admin });
   return links;

@@ -33,7 +33,7 @@ export default async function GamesPage({
   const query = searchParams ? await searchParams : {};
   if (isPlayllu()) {
     const city = await currentCity();
-    redirect(withQuery(city ? `/${city.slug}` : "/cities", query));
+    redirect(city ? withQuery(`/${city.slug}`, query) : `${withQuery("/cities", query)}#cities`);
   }
   return <GamesView query={query} />;
 }

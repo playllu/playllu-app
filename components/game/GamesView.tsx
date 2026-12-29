@@ -15,12 +15,10 @@ import {
   listRostersByGame,
   listUpcomingGames,
 } from "@/lib/games/queries";
-import { FormatFilter } from "@/components/playllu/FormatFilter";
 import { CommunityLinks } from "@/components/playllu/CommunityLinks";
 import { isPlayllu } from "@/lib/brand";
 import { communityLinks } from "@/lib/cities/community";
 import { cityMoney } from "@/lib/cities/money";
-import { getPlaylluWords } from "@/lib/playllu/server";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 
 /**
@@ -130,15 +128,10 @@ export async function GamesView({
    * days out could not be seen at all, and a skill badge on one of those rows
    * read as a rendering bug rather than as a hidden row.
    */
-  const ofDay = selectedDay
+  const visible = selectedDay
     ? games.filter(({ game }) => pragueDayKey(game.starts_at, timeZone) === selectedDay)
     : games;
 
-  // Playllu's list also narrows by format (its 29 December design). A format
-  // nobody plays any more, from an old link, shows everything.
-  const formats = isPlayllu() ? [...new Set(games.flatMap(({ game }) => game.format ?? []))].sort() : [];
-  const format = formats.find((name) => name === query.format) ?? null;
-  const visible = format ? ofDay.filter(({ game }) => game.format === format) : ofDay;
   const basePath = isPlayllu() && city ? `/${city}` : "/games";
 
   const grouped = groupByDay(visible, ({ game }) => game.starts_at, now, t, locale, timeZone);
@@ -198,17 +191,15 @@ export async function GamesView({
         where it separated nothing from nothing.
       */}
       {isPlayllu() && (
-        <div className={`flex flex-wrap items-center justify-between gap-4 ${nextOwn ? "mt-8" : ""}`}>
-          <h2 className="m-0 font-display text-[clamp(38px,6vw,48px)] leading-[0.95] text-bone">{t.games.listTitle}</h2>
-          {formats.length > 1 && <FormatFilter formats={formats} selected={format} day={selectedDay} path={basePath} />}
-        </div>
+        <h2 className={`m-0 font-display text-[clamp(38px,6vw,48px)] leading-[0.95] text-bone ${nextOwn ? "mt-8" : ""}`}>
+          {t.games.listTitle}
+        </h2>
       )}
       <DayPicker
         tabs={dayTabs}
         selected={selectedDay}
         allLabel={t.games.dayFilterAll}
         basePath={basePath}
-        keep={format ? { format } : undefined}
       />
 
       {/* Between the day-picker and the list, per §4.2. Someone scanning for a
@@ -257,12 +248,6 @@ export async function GamesView({
             </section>
           ))}
         </div>
-      )}
-
-      {games.length > 0 && visible.length === 0 && (
-        <p data-testid="none-in-format" className="mt-8 text-body-lg text-muted">
-          {(await getPlaylluWords()).noneInFormat}
-        </p>
       )}
 
       {isPlayllu() && <CommunityLinks city={city} />}
