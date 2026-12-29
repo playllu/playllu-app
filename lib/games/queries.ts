@@ -130,6 +130,8 @@ const MINUTE_MS = 60_000;
 /** Games that can kick off inside the longest game's length — far more than ever do. */
 const FINISHED_HEADROOM = 10;
 
+const CITIES_BEYOND_PRAGUE = Object.keys(CITY_MONEY).filter((slug) => slug !== "prague");
+
 /**
  * Upcoming publicly-visible games, soonest first — and only as far ahead as
  * players see the schedule (`policy.schedule.visibleDays`: today and the next
@@ -148,8 +150,6 @@ const FINISHED_HEADROOM = 10;
  * from anon and authenticated alike. Stating it here as well means a future
  * policy change cannot silently widen this surface.
  */
-const CITIES_BEYOND_PRAGUE = Object.keys(CITY_MONEY).filter((slug) => slug !== "prague");
-
 export async function listUpcomingGames(
   limit: number | null = 20,
   /** One city's games. Without it, every city's, except on Hraj Fotbal, which is Prague's site. */
