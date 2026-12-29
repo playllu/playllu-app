@@ -4,6 +4,9 @@
 //   SUPABASE_ACCESS_TOKEN=… node scripts/push-auth-templates.mjs --check
 //   SUPABASE_ACCESS_TOKEN=… node scripts/push-auth-templates.mjs --push
 //
+// Add `--playllu` on launch day for Playllu's three. `Site URL` must already be
+// https://playllu.com: every link in them starts with it.
+//
 // `--check` only reads: it says, per template, whether the live subject and
 // body already equal the files in docs/auth-email-templates/. `--push` writes
 // the ones that differ, then reads everything back and refuses to report
@@ -27,7 +30,7 @@ const PROJECT_REF = "uoafsdiitierqnbrette";
 const API = `https://api.supabase.com/v1/projects/${PROJECT_REF}/config/auth`;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dir = path.join(here, "..", "docs", "auth-email-templates");
+const dir = path.join(here, "..", "docs", process.argv.includes("--playllu") ? "auth-email-templates-playllu" : "auth-email-templates");
 
 // Repo file stem → the auth-config field names (subject, body).
 const TEMPLATES = [
