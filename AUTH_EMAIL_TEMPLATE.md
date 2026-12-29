@@ -9,6 +9,19 @@ are verified on a real phone, and each is a separate line in
 
 These edits are Oliver's.
 
+## Playllu, on launch day (29 Dec 2026)
+
+`docs/auth-email-templates-playllu/` holds the same three in Playllu's name and
+colours (`NEXT_PUBLIC_SITE_BRAND=playllu npm run email:auth-templates`). In this
+order, or a confirmation link leads to the old address:
+
+1. Authentication → URL Configuration: Site URL `https://playllu.com`.
+2. Authentication → Emails → SMTP: the sender on playllu.com, once Resend shows
+   that domain verified.
+3. Authentication → Rate Limits: emails per hour above the sign-ups expected on
+   the day. A project with its own SMTP starts at 30.
+4. `node scripts/push-auth-templates.mjs --playllu --push`.
+
 ## Round 41 — the approved design, in the reader's language
 
 **The HTML is no longer typed into this file.** It is GENERATED from the same
