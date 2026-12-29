@@ -243,7 +243,7 @@ export default async function AccountPage({
             around it was sized for a block twice this tall.
           */}
           {wallets.map((wallet) => (
-          <div key={wallet.city} className="mt-6 flex flex-wrap items-center gap-3">
+          <div key={wallet.city} className={`mt-6 flex flex-wrap items-center gap-3 ${isPlayllu() ? "[&>:first-child]:w-full sm:[&>:first-child]:w-auto" : ""}`}>
             <CreditBalance
               city={wallet.city}
               title={wallet.title}
