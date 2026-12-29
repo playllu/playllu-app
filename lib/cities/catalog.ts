@@ -21,7 +21,7 @@ export interface City {
 
 /**
  * What the app believes before the migration has run, and if the read ever
- * fails: the three rows it creates. A database hiccup must not take Prague off
+ * fails: the rows the migrations create. A database hiccup must not take Prague off
  * the site.
  */
 export const FALLBACK_CITIES: readonly City[] = [
@@ -37,17 +37,11 @@ export const FALLBACK_CITIES: readonly City[] = [
     slug: "bangkok", name: "Bangkok", countryCode: "TH", currency: "THB", timeZone: "Asia/Bangkok",
     sports: ["volleyball"], comingSports: ["football"], status: "coming_soon",
   },
+  {
+    slug: "ho-chi-minh-city", name: "Ho Chi Minh City", countryCode: "VN", currency: "VND", timeZone: "Asia/Ho_Chi_Minh",
+    sports: ["football"], comingSports: [], status: "coming_soon",
+  },
 ];
-
-/**
- * A city whose games run on another site of ours. Bangkok plays on Playco until
- * its players and games move into this app; then this goes.
- */
-const PLAYED_ELSEWHERE: Readonly<Record<string, string>> = { bangkok: "https://playco.live" };
-
-export function playedElsewhere(city: City): string | null {
-  return city.status === "live" ? null : (PLAYED_ELSEWHERE[city.slug] ?? null);
-}
 
 /**
  * First path segments the app already uses. A city can never be called one of

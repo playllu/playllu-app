@@ -49,6 +49,7 @@ export async function InfoCard({
   game: Pick<
     GameRow,
     | "venue"
+    | "city"
     | "starts_at"
     | "price_czk"
     | "format"
@@ -145,9 +146,9 @@ export async function InfoCard({
       {isPlayllu() && (
         <div className="mb-4 rounded-card bg-volt p-4 text-ink">
           <p className="m-0 text-[10px] font-bold uppercase tracking-eyebrow">{t.games.infoWhen}</p>
-          <p className="m-0 mt-2 font-display text-[26px] leading-none">{formatGameDate(game.starts_at, locale)}</p>
+          <p className="m-0 mt-2 font-display text-[26px] leading-none">{formatGameDate(game.starts_at, locale, game.city)}</p>
           <p data-testid="game-time-span" className="m-0 mt-2 text-body-lg font-bold">
-            {formatTimeSpan(game.starts_at, endsAt, locale)}
+            {formatTimeSpan(game.starts_at, endsAt, locale, game.city)}
           </p>
         </div>
       )}
@@ -156,9 +157,9 @@ export async function InfoCard({
           <>
             <dt className={FACT_LABEL}>{t.games.infoWhen}</dt>
             <dd className="m-0 text-[15px] text-white">
-              {formatGameDate(game.starts_at, locale)}
+              {formatGameDate(game.starts_at, locale, game.city)}
               <span data-testid="game-time-span" className="mt-[2px] block text-small text-muted">
-                {formatTimeSpan(game.starts_at, endsAt, locale)}
+                {formatTimeSpan(game.starts_at, endsAt, locale, game.city)}
               </span>
             </dd>
           </>

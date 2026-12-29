@@ -18,6 +18,8 @@ import {
 import { FormatFilter } from "@/components/playllu/FormatFilter";
 import { CommunityLinks } from "@/components/playllu/CommunityLinks";
 import { isPlayllu } from "@/lib/brand";
+import { communityLinks } from "@/lib/cities/community";
+import { cityMoney } from "@/lib/cities/money";
 import { getPlaylluWords } from "@/lib/playllu/server";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 
@@ -105,11 +107,16 @@ export async function GamesView({
   // `now` comes back FROM the query layer, which is where the clock is read —
   // and it is the same instant `hasStarted` was computed from, so a game and
   // the tab it sits under cannot be labelled from two different days.
+  const whatsappUrl =
+    communityLinks(city ?? "prague", t).find((link) => link.icon === "whatsapp")?.href ?? t.landing.community.whatsappUrl;
+  const timeZone = cityMoney(city ?? "prague").timeZone;
   const dayTabs = buildDayTabs(
     games.map(({ game }) => game.starts_at),
     now,
     locale,
     t,
+    undefined,
+    timeZone,
   );
   const requested = typeof query.day === "string" ? query.day : undefined;
   const selectedDay = resolveSelectedDay(requested, dayTabs);
@@ -124,7 +131,7 @@ export async function GamesView({
    * read as a rendering bug rather than as a hidden row.
    */
   const ofDay = selectedDay
-    ? games.filter(({ game }) => pragueDayKey(game.starts_at) === selectedDay)
+    ? games.filter(({ game }) => pragueDayKey(game.starts_at, timeZone) === selectedDay)
     : games;
 
   // Playllu's list also narrows by format (its 29 December design). A format
@@ -134,7 +141,7 @@ export async function GamesView({
   const visible = format ? ofDay.filter(({ game }) => game.format === format) : ofDay;
   const basePath = isPlayllu() && city ? `/${city}` : "/games";
 
-  const grouped = groupByDay(visible, ({ game }) => game.starts_at, now, t, locale);
+  const grouped = groupByDay(visible, ({ game }) => game.starts_at, now, t, locale, timeZone);
 
   return (
     <>
@@ -207,7 +214,7 @@ export async function GamesView({
       {/* Between the day-picker and the list, per §4.2. Someone scanning for a
           game is the person for whom pre-buying games is worth anything. */}
       <div className="mt-6">
-        <PassPanel />
+        <PassPanel city={city} />
       </div>
 
       {games.length === 0 ? (
@@ -216,7 +223,7 @@ export async function GamesView({
             title={t.games.emptyTitle}
             body={t.games.emptyBody}
             ctaLabel={t.games.emptyCta}
-            ctaHref={t.landing.community.whatsappUrl}
+            ctaHref={whatsappUrl}
           />
         </div>
       ) : (
@@ -258,7 +265,7 @@ export async function GamesView({
         </p>
       )}
 
-      {isPlayllu() && <CommunityLinks />}
+      {isPlayllu() && <CommunityLinks city={city} />}
 
       {/* Signed in, or arrived from a cancellation. */}
       <ToastFromQuery query={query} />

@@ -26,6 +26,7 @@ type GameRowData = Database["public"]["Tables"]["games"]["Row"];
 export type GameCardGame = Pick<
   GameRowData,
   | "id"
+  | "city"
   | "game_number"
   | "venue"
   | "starts_at"
@@ -337,7 +338,7 @@ export async function GameCard({
         >
           {/* The owner's mock, 2026-11-16: a clock before the kick-off. */}
           <Icon name="clock" className="h-[18px] w-[18px] text-volt" strokeWidth={2.2} />
-          <span className={words ? "font-display text-[24px] leading-none" : undefined}>{formatTime(game.starts_at)}</span>
+          <span className={words ? "font-display text-[24px] leading-none" : undefined}>{formatTime(game.starts_at, undefined, game.city)}</span>
         </span>
 
         {/*
@@ -382,7 +383,7 @@ export async function GameCard({
               className={words ? "text-[15px] font-extrabold text-danger" : "badge-pill border-warn bg-warn/[.12] text-warn"}
             >
               {words
-                ? fillTemplate(words.playingUntil, { time: formatTime(gameEndsAt(game.starts_at, game.duration_minutes)) })
+                ? fillTemplate(words.playingUntil, { time: formatTime(gameEndsAt(game.starts_at, game.duration_minutes), undefined, game.city) })
                 : t.games.playingNow}
             </span>
           ) : (

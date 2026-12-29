@@ -91,7 +91,7 @@ export async function PlayerHistory({
                     </span>
                   </span>
                   <span className="text-xs text-white/50">
-                    {formatGameDateTime(game.starts_at)}
+                    {formatGameDateTime(game.starts_at, undefined, game.city)}
                   </span>
                 </Link>
               </li>
@@ -120,7 +120,7 @@ export async function PlayerHistory({
                   {game.venue}
                 </span>
                 <span className="text-xs text-white/50">
-                  {formatGameDateTime(game.starts_at)}
+                  {formatGameDateTime(game.starts_at, undefined, game.city)}
                 </span>
               </li>
             ))}

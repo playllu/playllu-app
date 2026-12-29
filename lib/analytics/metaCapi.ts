@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { cityMoney } from "../cities/money.ts";
 
 /**
  * Meta Conversions API — the server half of the Meta Pixel (GTM v4, item 9).
@@ -32,7 +33,6 @@ import { createHash } from "node:crypto";
  */
 export const GRAPH_VERSION = "v25.0";
 const SEND_TIMEOUT_MS = 4_000;
-const CURRENCY = "CZK";
 
 export type CapiEventName = "Purchase" | "CompleteRegistration";
 
@@ -56,8 +56,9 @@ export interface CapiInput {
   userAgent: string | null;
   fbp: string | null;
   fbc: string | null;
-  /** CZK, for a Purchase. */
+  /** For a Purchase, in the currency of its city. */
   value?: number;
+  city?: string;
   atSeconds: number;
 }
 
@@ -87,7 +88,7 @@ export function buildCapiEvent(input: CapiInput): CapiEvent {
     event_source_url: input.sourceUrl,
     user_data: userData,
   };
-  if (input.value != null) event.custom_data = { value: input.value, currency: CURRENCY };
+  if (input.value != null) event.custom_data = { value: input.value, currency: cityMoney(input.city ?? "prague").currency };
   return event;
 }
 

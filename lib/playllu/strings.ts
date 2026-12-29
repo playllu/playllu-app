@@ -30,7 +30,6 @@ export interface PlaylluStrings {
   comingSoon: string;
   nearYou: string;
   seeGames: string;
-  playOn: string;
   football: string;
   volleyball: string;
   basketball: string;
@@ -54,6 +53,10 @@ export interface PlaylluStrings {
   yourCity: string;
   yourCityHint: string;
   chooseCity: string;
+  /** Beside the city buttons on the pass page. */
+  passCityNote: string;
+  /** The wallet of one city. */
+  creditsIn: string;
   cityNames: Readonly<Record<string, string>>;
 }
 
@@ -82,7 +85,6 @@ const en: PlaylluStrings = {
   comingSoon: "Coming soon",
   nearYou: "Near you",
   seeGames: "See games",
-  playOn: "Play on Playco",
   football: "Football",
   volleyball: "Volleyball",
   basketball: "Basketball",
@@ -98,7 +100,7 @@ const en: PlaylluStrings = {
     { q: "Which formats do you play?", a: "5v5, 6v6 and 7v7, depending on the game and the pitch. The format is shown on every game before you book." },
     { q: "What's provided?", a: "Every game has an organiser on the pitch, and balls and bibs are provided. Just bring boots for the surface and some water." },
     { q: "Who plays?", a: "Expats and locals. In Prague there are games in Czech and English, and games for the Ukrainian and Russian-speaking community." },
-    { q: "How do I pay?", a: "By card in the app. In Prague you can also buy a Game Pass of 5 to 20 games for a lower price per game." },
+    { q: "How do I pay?", a: "In the app: by card, and in Bangkok also by PromptPay. A Game Pass of 5 to 20 games brings the price per game down." },
     { q: "What if I can't make it?", a: "Cancel up to {hours} hours before kick-off to get your credit back. If a game doesn't fill, we cancel it and give your credit back automatically." },
   ],
   partnerTitle1: "Partner",
@@ -119,7 +121,9 @@ const en: PlaylluStrings = {
   yourCity: "Your city",
   yourCityHint: "We open this city's games first. You can still look at any other city.",
   chooseCity: "Choose a city",
-  cityNames: { prague: "Prague", zurich: "Zurich", bangkok: "Bangkok" },
+  passCityNote: "Credits work in the city where you buy them.",
+  creditsIn: "Credits for {city}",
+  cityNames: { prague: "Prague", zurich: "Zurich", bangkok: "Bangkok", "ho-chi-minh-city": "Ho Chi Minh City" },
 };
 
 const cs: PlaylluStrings = {
@@ -147,7 +151,6 @@ const cs: PlaylluStrings = {
   comingSoon: "Už brzy",
   nearYou: "Ve tvém okolí",
   seeGames: "Zobrazit zápasy",
-  playOn: "Hrát na Playco",
   football: "Fotbal",
   volleyball: "Volejbal",
   basketball: "Basketbal",
@@ -163,7 +166,7 @@ const cs: PlaylluStrings = {
     { q: "Jaké formáty hrajete?", a: "5v5, 6v6 a 7v7 podle zápasu a hřiště. Formát vidíš u každého zápasu ještě před rezervací." },
     { q: "Co je zajištěné?", a: "Na každém zápase je organizátor, míče a rozlišováky. Vezmi si jen boty na daný povrch a vodu." },
     { q: "Kdo hraje?", a: "Cizinci i místní. V Praze jsou zápasy v češtině a angličtině a také zápasy pro ukrajinsky a rusky mluvící komunitu." },
-    { q: "Jak zaplatím?", a: "Kartou v aplikaci. V Praze si můžeš koupit i Game Pass na 5 až 20 zápasů s nižší cenou za zápas." },
+    { q: "Jak zaplatím?", a: "V aplikaci: kartou a v Bangkoku i přes PromptPay. S Game Passem na 5 až 20 zápasů vyjde jeden zápas levněji." },
     { q: "Co když nemůžu přijít?", a: "Zruš účast nejpozději {hours} hodin před výkopem a kredit se ti vrátí. Když se zápas nenaplní, zrušíme ho a kredit ti vrátíme automaticky." },
   ],
   partnerTitle1: "Staň se",
@@ -184,7 +187,9 @@ const cs: PlaylluStrings = {
   yourCity: "Tvoje město",
   yourCityHint: "Zápasy z tohoto města otevřeme jako první. Na ostatní města se můžeš podívat kdykoli.",
   chooseCity: "Vyber město",
-  cityNames: { prague: "Praha", zurich: "Curych", bangkok: "Bangkok" },
+  passCityNote: "Kredity platí ve městě, kde je koupíš.",
+  creditsIn: "Kredity: {city}",
+  cityNames: { prague: "Praha", zurich: "Curych", bangkok: "Bangkok", "ho-chi-minh-city": "Ho Či Minovo Město" },
 };
 
 const ru: PlaylluStrings = {
@@ -212,7 +217,6 @@ const ru: PlaylluStrings = {
   comingSoon: "Скоро",
   nearYou: "Рядом с тобой",
   seeGames: "Смотреть игры",
-  playOn: "Играть на Playco",
   football: "Футбол",
   volleyball: "Волейбол",
   basketball: "Баскетбол",
@@ -228,7 +232,7 @@ const ru: PlaylluStrings = {
     { q: "Какие форматы?", a: "5v5, 6v6 и 7v7, в зависимости от игры и поля. Формат указан у каждой игры до бронирования." },
     { q: "Что предоставляется?", a: "На каждой игре есть организатор, мячи и манишки. Возьми обувь для покрытия и воду." },
     { q: "Кто играет?", a: "Экспаты и местные. В Праге есть игры на чешском и английском, а также игры для украинско- и русскоязычного сообщества." },
-    { q: "Как оплатить?", a: "Картой в приложении. В Праге можно купить Game Pass на 5–20 игр по более низкой цене за игру." },
+    { q: "Как оплатить?", a: "В приложении: картой, а в Бангкоке ещё и через PromptPay. С Game Pass на 5–20 игр одна игра выходит дешевле." },
     { q: "А если я не смогу прийти?", a: "Отмени не позднее чем за {hours} ч до начала, и кредит вернётся. Если игра не наберётся, мы отменим её и вернём кредит автоматически." },
   ],
   partnerTitle1: "Стань",
@@ -249,7 +253,9 @@ const ru: PlaylluStrings = {
   yourCity: "Твой город",
   yourCityHint: "Сначала мы открываем игры этого города. Остальные города можно смотреть в любое время.",
   chooseCity: "Выбери город",
-  cityNames: { prague: "Прага", zurich: "Цюрих", bangkok: "Бангкок" },
+  passCityNote: "Кредиты действуют в том городе, где куплены.",
+  creditsIn: "Кредиты: {city}",
+  cityNames: { prague: "Прага", zurich: "Цюрих", bangkok: "Бангкок", "ho-chi-minh-city": "Хошимин" },
 };
 
 const uk: PlaylluStrings = {
@@ -277,7 +283,6 @@ const uk: PlaylluStrings = {
   comingSoon: "Незабаром",
   nearYou: "Поруч із тобою",
   seeGames: "Дивитися ігри",
-  playOn: "Грати на Playco",
   football: "Футбол",
   volleyball: "Волейбол",
   basketball: "Баскетбол",
@@ -293,7 +298,7 @@ const uk: PlaylluStrings = {
     { q: "Які формати?", a: "5v5, 6v6 і 7v7, залежно від гри та поля. Формат указано біля кожної гри до бронювання." },
     { q: "Що надається?", a: "На кожній грі є організатор, м'ячі та манішки. Візьми взуття для покриття та воду." },
     { q: "Хто грає?", a: "Експати та місцеві. У Празі є ігри чеською та англійською, а також ігри для україно- та російськомовної спільноти." },
-    { q: "Як сплатити?", a: "Карткою в застосунку. У Празі можна купити Game Pass на 5–20 ігор за нижчою ціною за гру." },
+    { q: "Як сплатити?", a: "У застосунку: карткою, а в Бангкоку ще й через PromptPay. З Game Pass на 5–20 ігор одна гра виходить дешевше." },
     { q: "А якщо я не зможу прийти?", a: "Скасуй не пізніше ніж за {hours} год до початку, і кредит повернеться. Якщо гра не набереться, ми скасуємо її та повернемо кредит автоматично." },
   ],
   partnerTitle1: "Стань",
@@ -314,7 +319,9 @@ const uk: PlaylluStrings = {
   yourCity: "Твоє місто",
   yourCityHint: "Спочатку ми відкриваємо ігри цього міста. Інші міста можна переглядати будь-коли.",
   chooseCity: "Обери місто",
-  cityNames: { prague: "Прага", zurich: "Цюрих", bangkok: "Бангкок" },
+  passCityNote: "Кредити діють у тому місті, де куплені.",
+  creditsIn: "Кредити: {city}",
+  cityNames: { prague: "Прага", zurich: "Цюрих", bangkok: "Бангкок", "ho-chi-minh-city": "Хошимін" },
 };
 
 const TABLES: Record<Locale, PlaylluStrings> = { en, cs, ru, uk };

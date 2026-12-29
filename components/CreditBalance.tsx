@@ -2,9 +2,13 @@ import { getLocale, getStrings } from "@/lib/i18n/server";
 import { CreditBatches } from "@/components/account/CreditBatches";
 import type { CreditBatch } from "@/lib/pass/queries";
 import { creditsLabel } from "@/lib/pass/credits";
-import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/queries";
+import { creditPrice } from "@/lib/cities/money";
 
 export interface CreditBalanceProps {
+  /** Whose Credits: they pay only there. */
+  city: string;
+  /** Instead of "Credit balance", when the player has a wallet in more than one city. */
+  title?: string;
   /** `SUM(delta_czk)` over the player's ledger, computed server-side. */
   balanceCzk: number;
   /**
@@ -42,11 +46,11 @@ export interface CreditBalanceProps {
  * what a player reconciles against a bank transfer, and dropping it would make
  * a top-up impossible to check.
  */
-export async function CreditBalance({ balanceCzk, batches = [] }: CreditBalanceProps) {
+export async function CreditBalance({ city, title, balanceCzk, batches = [] }: CreditBalanceProps) {
   const t = await getStrings();
   const locale = await getLocale();
   const hasCredit = balanceCzk > 0;
-  const credits = Math.floor(Math.max(0, balanceCzk) / PASS_REFERENCE_PRICE_CZK);
+  const credits = Math.floor(Math.max(0, balanceCzk) / creditPrice(city));
 
   return (
     /*
@@ -57,7 +61,7 @@ export async function CreditBalance({ balanceCzk, batches = [] }: CreditBalanceP
     */
     <section className="rounded-card bg-surface p-4">
       <h2 className="m-0 text-[11px] uppercase tracking-eyebrow text-volt-dim">
-        {t.account.creditBalance}
+        {title ?? t.account.creditBalance}
       </h2>
 
       <div

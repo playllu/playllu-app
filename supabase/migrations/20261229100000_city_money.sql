@@ -454,6 +454,15 @@ select pg_temp.patch('add_guests_with_credit',
 select pg_temp.patch('add_guests_with_credit',
   'from public.credit_ledger where player_id = v_player;',
   'from public.credit_ledger where player_id = v_player and city = v_game.city;');
+-- Guests take the batch that expires first, as a booking does. Drawn from no
+-- batch, the same Credit was still in its batch when that expired, and the
+-- player lost it twice.
+select pg_temp.patch('add_guests_with_credit',
+$old$  insert into public.credit_ledger (player_id, delta_czk, reason, booking_id)
+       values (v_player, -v_cost, 'redemption', p_booking_id);$old$,
+$new$  if public.apply_credit(v_player, p_booking_id, v_cost) <> v_cost then
+    raise exception 'CREDIT_ALLOCATION_MISMATCH' using detail = 'batch allocation did not cover the guests';
+  end if;$new$);
 select pg_temp.patch('cancel_guests',
   'public.credit_seat_price_czk()', 'public.credit_price(v_game.city)');
 
@@ -1034,6 +1043,46 @@ alter table public.venues add constraint venues_amenities_catalog check (ameniti
 select pg_temp.patch('set_venue_amenities',
   '''first_aid'', ''drinks''', '''first_aid'', ''drinks'',
     ''organizer'', ''snacks'', ''changing_rooms'', ''towel_rental''');
+
+-- 800 and 1,200 are what a Prague pitch costs. Elsewhere the cost is unknown
+-- until somebody types it, and the admin shows a dash.
+create or replace function public.venue_pitch_costs_default()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.city = 'prague' then
+    insert into public.venue_pitch_costs (venue_id) values (new.id)
+    on conflict (venue_id) do nothing;
+  end if;
+  return new;
+end $$;
+
+-- The admin's venue form makes a venue in Prague; this puts it where it is.
+create function public.set_venue_city(p_venue_id uuid, p_city text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not (public.is_admin_caller() or public.is_service_role()) then
+    raise exception 'INSUFFICIENT_PERMISSION' using detail = 'admin only';
+  end if;
+  update public.venues set city = p_city where id = p_venue_id;
+  if not found then
+    raise exception 'VENUE_NOT_FOUND';
+  end if;
+  if p_city <> 'prague' then
+    delete from public.venue_pitch_costs where venue_id = p_venue_id;
+  end if;
+  return p_city;
+end $$;
+
+revoke all on function public.set_venue_city(uuid, text) from public, anon;
+grant execute on function public.set_venue_city(uuid, text) to authenticated, service_role;
 
 -- =============================================================================
 -- 10. The shape this leaves

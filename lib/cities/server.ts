@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getCurrentPlayer } from "@/lib/auth/session";
 import { STABLE_TAGS, stableRead } from "@/lib/db/stableRead";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
+import { CITY_MONEY } from "@/lib/cities/money";
 import { CITY_COOKIE, cityToOpen, FALLBACK_CITIES, type City } from "@/lib/cities/catalog";
 
 /**
@@ -20,7 +21,8 @@ const readCities = stableRead(["cities"], STABLE_TAGS.cities, async (): Promise<
       .in("status", ["live", "coming_soon"])
       .order("sort");
     if (error || !data || data.length === 0) return [...FALLBACK_CITIES];
-    return data.map((row) => ({
+    // A city this build has no currency for stays hidden until the next deploy.
+    return data.filter((row) => row.slug in CITY_MONEY).map((row) => ({
       slug: row.slug,
       name: row.name,
       countryCode: row.country_code,

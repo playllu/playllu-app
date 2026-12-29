@@ -1,6 +1,6 @@
 import type { EmailAttachment } from "@/lib/email/sendEmail";
 import {
-  formatCzk,
+  formatMoney,
   formatDate,
   formatGameDate,
   formatGameDateTime,
@@ -31,6 +31,8 @@ export interface EmailEnv {
 /** The facts about a game that any game email shows. */
 export interface GameFacts {
   venue: string;
+  /** Its clock is the one the email prints, and its currency the one it was paid in. */
+  city: string;
   startsAt: string;
   /** Null for a game created before lengths existed — the row shows the start only. */
   durationMinutes?: number | null;
@@ -43,6 +45,7 @@ export interface GameFacts {
 
 /** Money that moved, on a receipt (Texty pro web 5.1). */
 export interface PaymentReceipt {
+  city: string;
   /** Any id of the purchase; shown as `HF-` and its last eight characters. */
   orderId: string;
   paidAt: string;
@@ -86,19 +89,20 @@ function guests(env: EmailEnv, count: number): string {
 }
 
 /** "Sun 25 Oct 15:00" — subjects and sentences. */
-export function when(env: EmailEnv, startsAt: string): string {
-  return formatGameDateTime(startsAt, env.locale);
+export function when(env: EmailEnv, game: Pick<GameFacts, "startsAt" | "city">): string {
+  return formatGameDateTime(game.startsAt, env.locale, game.city);
 }
 
 /** The When row: the date and the whole span, when the length is known. */
 export function whenRow(env: EmailEnv, game: GameFacts): EmailRow {
   const value = game.durationMinutes
-    ? `${formatGameDate(game.startsAt, env.locale)} · ${formatTimeSpan(
+    ? `${formatGameDate(game.startsAt, env.locale, game.city)} · ${formatTimeSpan(
         game.startsAt,
         new Date(Date.parse(game.startsAt) + game.durationMinutes * 60_000),
         env.locale,
+        game.city,
       )}`
-    : when(env, game.startsAt);
+    : when(env, game);
   return { label: env.t.emails.common.when, value };
 }
 
@@ -166,8 +170,8 @@ export function plainSmallPrint(env: EmailEnv): (string | SafeHtml)[] {
   return [questionsLine(env)];
 }
 
-function stamp(env: EmailEnv, at: string): string {
-  return `${formatDate(at, env.locale)}, ${formatTime(at, env.locale)}`;
+function stamp(env: EmailEnv, at: string, city: string): string {
+  return `${formatDate(at, env.locale, city)}, ${formatTime(at, env.locale, city)}`;
 }
 
 export function orderNumber(orderId: string): string {
@@ -176,7 +180,7 @@ export function orderNumber(orderId: string): string {
 
 export function receipt(env: EmailEnv, paid: PaymentReceipt): EmailReceipt {
   const r = env.t.emails.receipt;
-  const valid = formatDate(paid.validUntil, env.locale);
+  const valid = formatDate(paid.validUntil, env.locale, paid.city);
   const method =
     paid.method === "card"
       ? r.card
@@ -186,13 +190,13 @@ export function receipt(env: EmailEnv, paid: PaymentReceipt): EmailReceipt {
   return {
     title: r.title,
     rows: [
-      { label: r.order, value: `${orderNumber(paid.orderId)} · ${stamp(env, paid.paidAt)}` },
-      { label: credits(env, paid.credits), value: formatCzk(paid.amountCzk) },
+      { label: r.order, value: `${orderNumber(paid.orderId)} · ${stamp(env, paid.paidAt, paid.city)}` },
+      { label: credits(env, paid.credits), value: formatMoney(paid.amountCzk, paid.city) },
       { label: r.validUntil, value: paid.usedForGame ? `${valid} · ${r.usedForGame}` : valid },
       { label: r.paidBy, value: method },
     ],
     note: paid.terms
-      ? fill(r.termsNote, { wording: paid.terms.wording, time: stamp(env, paid.terms.acceptedAt) })
+      ? fill(r.termsNote, { wording: paid.terms.wording, time: stamp(env, paid.terms.acceptedAt, paid.city) })
       : null,
   };
 }

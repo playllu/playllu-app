@@ -29,10 +29,12 @@ import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
  * whatever slips through — which is exactly what it is for.
  */
 export async function expireOpenCheckouts(gameId: string): Promise<number> {
-  const stripe = stripeClient();
-  if (!stripe) return 0;
-
   const supabase = createServiceRoleSupabaseClient();
+
+  // The forms are open at the Stripe account of the city the game is in.
+  const { data: game } = await supabase.from("games").select("city").eq("id", gameId).maybeSingle();
+  const stripe = game ? stripeClient(game.city) : null;
+  if (!stripe) return 0;
 
   const { data, error } = await supabase.rpc("checkouts_to_expire", {
     p_game_id: gameId,

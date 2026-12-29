@@ -1,3 +1,5 @@
+import { inCity } from "@/lib/cities/query";
+import { adminCity } from "@/lib/admin/city";
 import { csvDateStamp, csvResponse, toCsv, type CsvColumn } from "@/lib/admin/csv";
 import { readAllPages, readByIds } from "@/lib/admin/money/readAll";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
@@ -63,6 +65,7 @@ export async function GET(): Promise<Response> {
   await requireAdmin();
 
   const service = createServiceRoleSupabaseClient();
+  const city = await adminCity();
 
   /*
    * EVERY ROW, PAGE BY PAGE (round 42, the admin rebuild). ~~One request
@@ -82,9 +85,12 @@ export async function GET(): Promise<Response> {
         .range(from, to),
     ),
     readAllPages("credit_topups", (from, to) =>
-      service
-        .from("credit_topups")
-        .select("id,player_id,amount_czk,received_amount_czk,pass_games,status,created_at")
+      inCity(
+        service
+          .from("credit_topups")
+          .select("id,player_id,amount_czk,received_amount_czk,pass_games,status,created_at"),
+        city,
+      )
         .order("created_at", { ascending: false })
         .order("id")
         .range(from, to),
@@ -101,14 +107,15 @@ export async function GET(): Promise<Response> {
 
   const [players, games] = await Promise.all([
     readByIds("players", playerIds, (ids) => service.from("players").select("id,nickname").in("id", ids)),
-    readByIds("games", gameIds, (ids) => service.from("games").select("id,venue,starts_at").in("id", ids)),
+    readByIds("games", gameIds, (ids) => inCity(service.from("games").select("id,venue,starts_at").in("id", ids), city)),
   ]);
 
   const nameById = new Map(players.map((p) => [p.id, p.nickname]));
   const gameById = new Map(games.map((g) => [g.id, g]));
 
   const rows: TransactionRow[] = [
-    ...bookings.map((b) => {
+    // Bookings of another city have no game here, and their amounts are in another currency.
+    ...bookings.filter((b) => gameById.has(b.game_id)).map((b) => {
       const game = gameById.get(b.game_id);
       return {
         at: b.created_at,

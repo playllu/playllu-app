@@ -1,3 +1,5 @@
+import { inCity } from "@/lib/cities/query";
+import { adminCity } from "@/lib/admin/city";
 import { revenueBetween } from "@/lib/admin/money/revenue";
 import { readAllByIds, readAllPages, readByIds } from "@/lib/admin/money/readAll";
 import { COUNTED_PLAYER_FILTER } from "@/lib/admin/playerScope";
@@ -93,9 +95,7 @@ export interface AdminStats {
 async function getFillRate(range: StatRange): Promise<FillRateStats> {
   const service = createServiceRoleSupabaseClient();
 
-  const { data: games } = await service
-    .from("games")
-    .select("id, capacity")
+  const { data: games } = await inCity(service.from("games").select("id, capacity"), await adminCity())
     .gte("starts_at", range.from)
     .lt("starts_at", range.to)
     .in("status", ["published", "full", "played", "settled"]);
@@ -152,10 +152,9 @@ async function getNewReturning(range: StatRange): Promise<NewReturningStats> {
   const service = createServiceRoleSupabaseClient();
 
   // In time order, every page of them — see `lib/admin/money/readAll.ts`.
+  const city = await adminCity();
   const inRange = await readAllPages("booking_created events", (from, to) =>
-    service
-      .from("events")
-      .select("id, player_id, created_at")
+    inCity(service.from("events").select("id, player_id, created_at"), city)
       .eq("event_type", "booking_created")
       .gte("created_at", range.from)
       .lt("created_at", range.to)
@@ -237,9 +236,7 @@ async function getNewReturning(range: StatRange): Promise<NewReturningStats> {
 async function getCancellations(range: StatRange): Promise<CancellationStats> {
   const service = createServiceRoleSupabaseClient();
 
-  const { data: cancelled } = await service
-    .from("events")
-    .select("booking_id")
+  const { data: cancelled } = await inCity(service.from("events").select("booking_id"), await adminCity())
     .eq("event_type", "booking_cancelled")
     .gte("created_at", range.from)
     .lt("created_at", range.to);

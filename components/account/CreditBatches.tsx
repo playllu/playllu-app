@@ -60,8 +60,8 @@ export async function CreditBatches({ batches }: { batches: CreditBatch[] }) {
             */}
             <span className="text-small text-bone">
               {t.pass.batchesExpiring
-                .replace("{credits}", creditsLabel(gamesEquivalent(batch.remainingCzk), locale, t))
-                .replace("{date}", formatDate(batch.expiresAt))}
+                .replace("{credits}", creditsLabel(gamesEquivalent(batch.remainingCzk, batch.city), locale, t))
+                .replace("{date}", formatDate(batch.expiresAt, undefined, batch.city))}
             </span>
           </li>
         ))}

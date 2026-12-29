@@ -477,6 +477,8 @@ export interface Database {
           coming_sports: Array<"football" | "volleyball" | "basketball">;
           status: "draft" | "coming_soon" | "live" | "paused";
           sort: number;
+          /** What one Credit is worth. Null: no games can be published yet. */
+          credit_price?: number | null;
           created_at: string;
         };
         Insert: never;
@@ -562,6 +564,8 @@ export interface Database {
            * this file after the apply.
            */
           language?: string;
+          /** Follows the city unless the game named another of its sports. */
+          sport?: "football" | "volleyball" | "basketball";
         };
         Insert: {
           id?: string;
@@ -696,6 +700,9 @@ export interface Database {
           credited_czk: number;
           /** Null = never expires. Only the 1-game tier. */
           expires_months: number | null;
+          /** Migration 20261229100000: tiers per city; null validity is the ordinary 60 days. */
+          city?: string;
+          validity_days?: number | null;
         };
         Insert: never;
         Update: never;
@@ -880,6 +887,8 @@ export interface Database {
           batch_id: string | null;
           /** Idempotency guard for the three-day heads-up, on the batch row. */
           expiry_notified_at: string | null;
+          /** Migration 20261229100000: a Credit pays only in this city. */
+          city: string;
         };
         /** Append-only, and appends happen inside RPCs. */
         Insert: never;
@@ -1371,6 +1380,7 @@ export interface Database {
           p_reason?: CreditReason;
           p_unmatched_payment?: boolean;
           p_note?: string | null;
+          p_city?: string;
         };
         Returns: number;
       };
@@ -1401,8 +1411,13 @@ export interface Database {
        * the price: a second opinion about what a tier costs is the one thing a
        * payment flow must not have.
        */
+      /** Admin-only, migration 20261229100000. Refuses a venue that already has games. */
+      set_venue_city: {
+        Args: { p_venue_id: string; p_city: string };
+        Returns: string;
+      };
       begin_pass_purchase: {
-        Args: { p_pass_games: number };
+        Args: { p_pass_games: number; p_city?: string };
         Returns: Database["public"]["Tables"]["credit_topups"]["Row"];
       };
       /**
@@ -1411,7 +1426,7 @@ export interface Database {
        * through that path's existing ledger function.
        */
       confirm_online_purchase: {
-        Args: { p_reference: string; p_session_id: string; p_amount_czk: number };
+        Args: { p_reference: string; p_session_id: string; p_amount_czk: number; p_currency?: string };
         Returns: "confirmed" | "already" | "attention" | "unknown";
       };
       confirm_online_payment: {
@@ -1552,7 +1567,7 @@ export interface Database {
        * `unknown` for a session this product did not open.
        */
       settle_checkout_session: {
-        Args: { p_stripe_session_id: string; p_amount_czk: number };
+        Args: { p_stripe_session_id: string; p_amount_czk: number; p_currency?: string };
         Returns: string;
       };
       /** Open checkouts for a game that can no longer honour them. */
@@ -1894,7 +1909,7 @@ export interface Database {
        * one-argument call at runtime.
        */
       create_pass_topup: {
-        Args: { p_pass_games: number };
+        Args: { p_pass_games: number; p_city?: string };
         Returns: TopupRow;
       };
 
@@ -1920,6 +1935,7 @@ export interface Database {
           player_id: string;
           remaining_czk: number;
           expires_at: string;
+          city?: string;
         }[];
       };
 
@@ -1932,6 +1948,7 @@ export interface Database {
           remaining_czk: number;
           expires_at: string;
           created_at: string;
+          city?: string;
         }[];
       };
 

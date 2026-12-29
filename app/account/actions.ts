@@ -171,7 +171,7 @@ async function dispatchCancellationEmail(
     if (!booking) return;
 
     const [{ data: game }, { data: player }] = await Promise.all([
-      service.from("games").select("id, venue, starts_at").eq("id", booking.game_id).maybeSingle(),
+      service.from("games").select("id, venue, starts_at, city").eq("id", booking.game_id).maybeSingle(),
       service.from("players").select("email, nickname").eq("id", booking.player_id).maybeSingle(),
     ]);
     if (!game || !player) return;

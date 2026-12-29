@@ -166,6 +166,16 @@ select pg_temp.ok((select expires_at::date = (now() + interval '30 days')::date 
 select pg_temp.ok((select expires_at::date = (now() + interval '60 days')::date from public.credit_ledger where reason = 'topup' and city = 'prague'),
   'a Prague pass still lasts 60');
 
+-- A guest's Credit comes out of the pass it was bought with, so it cannot expire a second time.
+select pg_temp.act_as('d1000000-0000-0000-0000-000000000001');
+select public.add_guests_with_credit((select id from public.bookings where game_id = 'd4000000-0000-0000-0000-000000000001'), 1);
+reset role;
+select pg_temp.ok(pg_temp.bal('prague') = 2340, 'a guest in Prague costs one Prague credit');
+select pg_temp.as_service();
+select pg_temp.ok((select remaining_czk from public.credit_batches('d2000000-0000-0000-0000-000000000001') where city = 'prague') = 720,
+  'taken from the pass that expires first');
+reset role;
+
 -- =============================================================================
 -- CARD PAYMENTS
 -- =============================================================================
@@ -188,7 +198,11 @@ insert into public.checkout_sessions (stripe_session_id, game_id, player_id, amo
 select pg_temp.as_service();
 select pg_temp.ok(public.settle_checkout_session('cs_game_full', 300, 'thb') = 'credited', 'paid after the game filled');
 reset role;
-select pg_temp.ok(pg_temp.bal('bangkok') = 2400 and pg_temp.bal('prague') = 2520, 'the baht come back as Bangkok credit');
+select pg_temp.ok(pg_temp.bal('bangkok') = 2400 and pg_temp.bal('prague') = 2340, 'the baht come back as Bangkok credit');
+
+select pg_temp.ok((select count(*) from public.venue_pitch_costs where venue_id = 'd3000000-0000-0000-0000-000000000002') = 0
+  and (select winter_czk from public.venue_pitch_costs where venue_id = 'd3000000-0000-0000-0000-000000000001') = 1200,
+  'a Bangkok court does not start at a Prague pitch''s price');
 
 -- =============================================================================
 -- WHAT IS BOOKED STAYS PUT
@@ -214,8 +228,8 @@ reset role;
 select pg_temp.as_service();
 select pg_temp.ok((select single_seats = 1 and single_czk = 300 from public.booking_seat_values(array['d4000000-0000-0000-0000-000000000003'::uuid]) where status = 'confirmed'),
   'a paid Bangkok seat is one seat at 300');
-select pg_temp.ok((select credit_seats + free_seats = 1 from public.booking_seat_values(array['d4000000-0000-0000-0000-000000000001'::uuid]) where status = 'confirmed'),
-  'a Prague credit seat is one seat');
+select pg_temp.ok((select credit_seats + free_seats + pass_seats = 2 from public.booking_seat_values(array['d4000000-0000-0000-0000-000000000001'::uuid]) where status = 'confirmed'),
+  'two Prague credit seats are two seats');
 reset role;
 
 select seq, label, case when passed then 'PASS' else 'FAIL' end as result, detail

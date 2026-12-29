@@ -1,3 +1,4 @@
+import { cityMoney } from "@/lib/cities/money";
 import { formatIcsDate } from "@/lib/calendar/ics";
 import { gameEndsAt } from "@/lib/games/duration";
 
@@ -18,6 +19,7 @@ import { gameEndsAt } from "@/lib/games/duration";
  */
 export interface GoogleCalendarEvent {
   venue: string;
+  city: string;
   startsAt: string;
   durationMinutes: number | null;
   /** The game's page, written into the entry's description. */
@@ -25,7 +27,6 @@ export interface GoogleCalendarEvent {
 }
 
 const RENDER = "https://calendar.google.com/calendar/render";
-const ZONE = "Europe/Prague";
 
 export function googleCalendarUrl(game: GoogleCalendarEvent): string {
   const start = new Date(game.startsAt);
@@ -36,7 +37,7 @@ export function googleCalendarUrl(game: GoogleCalendarEvent): string {
     dates: `${formatIcsDate(start)}/${formatIcsDate(end)}`,
     location: game.venue,
     details: game.url,
-    ctz: ZONE,
+    ctz: cityMoney(game.city).timeZone,
   });
   return `${RENDER}?${query.toString()}`;
 }

@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cityMoney } from "@/lib/cities/money";
+import { passHref } from "@/lib/pass/href";
 import { getSessionUser } from "@/lib/auth/session";
 import { rememberPendingPurchase } from "@/lib/payments/pendingPurchaseCookie";
 import { stripePassUrl, withStripeParams } from "@/lib/payments/stripeLinks";
@@ -30,10 +32,13 @@ export async function buyPassAction(
   _prev: PassActionState,
   formData: FormData,
 ): Promise<PassActionState> {
+  const city = String(formData.get("city") ?? "prague");
+  if (cityMoney(city).creditPrice === null) return { status: "error", code: "PASS_NOT_CONFIGURED" };
+
   const user = await getSessionUser();
   if (!user) {
     // Signed out, with the intent preserved: they come back to this page.
-    redirect(`/login?next=${encodeURIComponent("/pass")}`);
+    redirect(`/login?next=${encodeURIComponent(passHref(city))}`);
   }
 
   const games = Number(formData.get("games") ?? "");
@@ -66,8 +71,9 @@ export async function buyPassAction(
    * has to exist at all. That is the end of six links needing six URLs pasted
    * into an env var.
    */
-  const embedded = embeddedCheckoutEnabled();
-  const link = stripePassUrl(games);
+  const embedded = embeddedCheckoutEnabled(city);
+  // The Payment Links are fixed pages in crowns.
+  const link = city === "prague" ? stripePassUrl(games) : null;
   if (!embedded && !link) {
     return { status: "error", code: "PASS_NOT_CONFIGURED" };
   }
@@ -75,6 +81,8 @@ export async function buyPassAction(
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase.rpc("begin_pass_purchase", {
     p_pass_games: games,
+    // Left out for Prague: it is the default, and an older database has no such argument.
+    ...(city === "prague" ? {} : { p_city: city }),
   });
 
   if (error || !data) {

@@ -42,7 +42,8 @@ import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { getGameReviews, type GameReviews } from "@/lib/admin/reviews";
 import { policy } from "@/lib/policy";
 import { appCapabilities } from "@/lib/db/capabilities";
-import { formatCzk, formatGameDateTime, formatGameTimeSpan } from "@/lib/format";
+import { adminCity, formatAdminMoney, showMoneyOf } from "@/lib/admin/city";
+import { formatGameDateTime, formatGameTimeSpan } from "@/lib/format";
 import { gameEndsAt } from "@/lib/games/duration";
 import { strings } from "@/lib/strings";
 import { pickableVenues } from "@/lib/venues/archive";
@@ -87,10 +88,13 @@ export default async function AdminGamePage({
   const justCreated = query.created === "1";
   const [admin, game] = await Promise.all([requireAdmin(), getAdminGame(id)]);
   if (!game) notFound();
+  // After the layout's switcher has read its cookie: this page is about one game.
+  await adminCity();
+  showMoneyOf(game.city);
 
   const [bookings, venues, organizer, capabilities, cancelReasons] = await Promise.all([
     listGameBookings(game.id),
-    listVenues(),
+    listVenues(game.city),
     getGameOrganizer(game.id),
     appCapabilities(),
     game.status === "cancelled" ? getCancelReasons([game.id]) : Promise.resolve(new Map<string, string>()),
@@ -156,7 +160,7 @@ export default async function AdminGamePage({
               defaultTitle={strings.admin.notifyDraftGameTitle}
               defaultBody={strings.admin.notifyDraftGameBody
                 .replace("{name}", venueDisplayName(game.venue, venueRow?.pitch_name))
-                .replace("{when}", formatGameDateTime(game.starts_at))}
+                .replace("{when}", formatGameDateTime(game.starts_at, undefined, game.city))}
             />
           </div>
         </>
@@ -169,7 +173,7 @@ export default async function AdminGamePage({
           lede={
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="tabular-nums text-bone">
-                {formatGameTimeSpan(game.starts_at, gameEndsAt(game.starts_at, game.duration_minutes))}
+                {formatGameTimeSpan(game.starts_at, gameEndsAt(game.starts_at, game.duration_minutes), undefined, game.city)}
               </span>
               <StatusChip status={game.status} testId="admin-game-status" />
             </span>
@@ -213,7 +217,7 @@ export default async function AdminGamePage({
           />
           <Tile
             label={hub.tilePrice}
-            value={formatCzk(game.price_czk)}
+            value={formatAdminMoney(game.price_czk)}
             detail={
               game.duration_minutes ? hub.durationMinutes.replace("{n}", String(game.duration_minutes)) : undefined
             }
@@ -239,7 +243,7 @@ export default async function AdminGamePage({
       <div className={`mt-4 grid gap-4 ${economics ? "md:grid-cols-2" : ""}`}>
         <SeatMap bar={bar} seatsTaken={economics?.seatsTaken ?? seatsTakenNow} cells={cells} />
         {economics && (
-          <MoneyPanel gameId={game.id} economics={economics} pitch={money?.pitch ?? null} upcoming={upcoming} />
+          <MoneyPanel gameId={game.id} city={game.city} economics={economics} pitch={money?.pitch ?? null} upcoming={upcoming} />
         )}
       </div>
 
@@ -266,7 +270,7 @@ export default async function AdminGamePage({
             <h3 className="m-0 text-[10px] font-normal uppercase tracking-eyebrow text-warn">{hub.toConfirm}</h3>
             <ul className="mt-2 list-none space-y-2 p-0">
               {pending.map((booking) => (
-                <ConfirmPaymentRow key={booking.id} booking={booking} gameId={game.id} />
+                <ConfirmPaymentRow key={booking.id} booking={booking} gameId={game.id} city={game.city} />
               ))}
             </ul>
           </div>
@@ -417,6 +421,7 @@ export default async function AdminGamePage({
               action={updateGameAction}
               venues={pickableVenues(venues, game.venue_id)}
               game={game}
+              city={game.city}
               organizer={organizer}
               defaultOrganizerName={admin.nickname}
               canSetLanguage={capabilities.gameLanguage}

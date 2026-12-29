@@ -37,6 +37,7 @@ drop function public.confirm_online_purchase(uuid, text, integer, text);
 drop function public.grant_credit(uuid, integer, public.credit_reason, boolean, text, text);
 drop function public.next_weekly_kickoff(timestamptz, text);
 drop function public.credit_balance(uuid, text);
+drop function public.set_venue_city(uuid, text);
 
 alter table public.credit_topups drop constraint credit_topups_pass_tier_fkey;
 alter table public.pass_tiers drop constraint pass_tiers_pkey, add primary key (games);
@@ -1769,6 +1770,18 @@ begin
     end if;
   end if;
 
+  return new;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.venue_pitch_costs_default()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  insert into public.venue_pitch_costs (venue_id) values (new.id)
+  on conflict (venue_id) do nothing;
   return new;
 end $function$;
 

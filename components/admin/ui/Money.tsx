@@ -1,4 +1,4 @@
-import { formatCzk } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
 
 /**
  * A crown amount that can be a loss (round 42, the admin rebuild): profit on a
@@ -21,7 +21,7 @@ export function SignedCzk({
   return (
     <span data-testid={testId} data-amount={rounded} className={`tabular-nums ${tone} ${className}`}>
       {sign}
-      {formatCzk(Math.abs(rounded))}
+      {formatAdminMoney(Math.abs(rounded))}
     </span>
   );
 }

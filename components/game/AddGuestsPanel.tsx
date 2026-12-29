@@ -2,12 +2,12 @@
 
 import { useActionState, useState } from "react";
 import { useLocale, useStrings } from "@/components/LocaleProvider";
-import { formatCzk } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { addGuestsAction } from "@/app/game/[id]/add-guests/actions";
 import { GuestCountPicker } from "@/components/game/GuestCountPicker";
 import { ADD_GUESTS_INITIAL } from "@/lib/booking/addGuests";
 import { pluralise } from "@/lib/i18n/plural";
-import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/creditPrice";
+import { creditPrice } from "@/lib/cities/money";
 
 /**
  * ADD GUESTS TO A SPOT YOU HAVE ALREADY PAID FOR (round 27, item 2).
@@ -33,6 +33,7 @@ import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/creditPrice";
 export function AddGuestsPanel({
   gameId,
   bookingId,
+  city,
   canAdd,
   priceCzk,
   creditCzk,
@@ -40,6 +41,8 @@ export function AddGuestsPanel({
 }: {
   gameId: string;
   bookingId: string;
+  /** Whose Credits and currency the guests cost. */
+  city: string;
   /** How many further guests fit, from `can_add_guests()`. Always ≥ 1 here. */
   canAdd: number;
   /** Per-seat price, for the guest-only total. */
@@ -78,7 +81,7 @@ export function AddGuestsPanel({
    * really does charge the game's price — that half of the ruling did not move.
    * Two rails, two numbers, and the button each sits under says which.
    */
-  const creditCost = PASS_REFERENCE_PRICE_CZK * picked;
+  const creditCost = creditPrice(city) * picked;
 
   const creditsLabel = (n: number) =>
     pluralise(
@@ -144,7 +147,7 @@ export function AddGuestsPanel({
               .replace("{credits}", creditsLabel(picked))
               .replace("{n}", guestLabel)
           : t.games.addGuests.cost
-              .replace("{amount}", formatCzk(cost))
+              .replace("{amount}", formatMoney(cost, city))
               .replace("{n}", guestLabel)}
       </p>
 

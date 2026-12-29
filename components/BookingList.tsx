@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { bookingBadge, type BadgeTone } from "@/lib/booking/badges";
 import type { BookingWithGame } from "@/lib/booking/queries";
 import { refundCutoffHours } from "@/lib/policy/refundCutoff";
-import { formatCzk, formatGameDateTime } from "@/lib/format";
+import { formatMoney, formatGameDateTime } from "@/lib/format";
 import { shouldRenderQr } from "@/lib/payments/spd";
 import { getStrings } from "@/lib/i18n/server";
 
@@ -71,7 +71,7 @@ export async function BookingList({ rows }: BookingListProps) {
 
             <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <span className="text-[12px] tracking-[1px] text-volt">
-                {formatGameDateTime(game.starts_at)}
+                {formatGameDateTime(game.starts_at, undefined, game.city)}
               </span>
               {/*
                 ~~`Credit applied −150 CZK`~~ REMOVED (round 13, item 9).
@@ -85,7 +85,7 @@ export async function BookingList({ rows }: BookingListProps) {
               */}
               {booking.status === "reserved" && amountDue > 0 && (
                 <span className="text-[12px] text-bone">
-                  {t.booking.amountDue} {formatCzk(amountDue)}
+                  {t.booking.amountDue} {formatMoney(amountDue, game.city)}
                 </span>
               )}
             </div>

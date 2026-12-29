@@ -64,17 +64,18 @@ export async function gameEmailExtras(gameId: string): Promise<GameExtras> {
 export async function bookingEmailContext(
   booking: Pick<BookingRow, "price_czk" | "credit_applied_czk"> &
     Partial<Pick<BookingRow, "guest_count">>,
-  game: Pick<GameRow, "id" | "venue" | "starts_at">,
+  game: Pick<GameRow, "id" | "venue" | "starts_at" | "city">,
   player: { nickname: string },
   options: { withIcs?: boolean } = {},
 ): Promise<DispatchContext> {
   const [base, extras] = await Promise.all([siteUrl(), gameEmailExtras(game.id)]);
-  const credited = creditsFromCzk(booking.credit_applied_czk ?? 0);
+  const credited = creditsFromCzk(booking.credit_applied_czk ?? 0, game.city);
   const gameUrl = `${base}${extras.path ?? `/game/${game.id}`}`;
 
   return {
     nickname: player.nickname,
     venue: game.venue,
+    city: game.city,
     startsAt: game.starts_at,
     gameUrl,
     accountUrl: `${base}/account`,

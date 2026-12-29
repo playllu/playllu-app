@@ -10,7 +10,8 @@ import { embeddedCheckoutEnabled } from "@/lib/payments/embeddedCheckout";
 import { getSessionUser } from "@/lib/auth/session";
 import { cancellationReassurance } from "@/lib/booking/reassurance";
 import { readResumeIntent } from "@/lib/booking/resume";
-import { formatCzk, formatGameDateTime } from "@/lib/format";
+import { isPlayllu } from "@/lib/brand";
+import { formatMoney, formatGameDateTime } from "@/lib/format";
 import { getGameById } from "@/lib/games/queries";
 import { refundCutoffHours } from "@/lib/policy/refundCutoff";
 import { getLocale, getStrings } from "@/lib/i18n/server";
@@ -71,6 +72,7 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
   }
 
   const { game, spotsLeft, hasStarted, isCancelled } = result;
+  const locale = await getLocale();
 
   // The RPC enforces all of this too; the UI only mirrors it. A full game is
   // included: `create_booking` would refuse with CAPACITY_FULL, and until the
@@ -115,10 +117,10 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
 
       <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-2">
         <span className="text-[13px] tracking-[1px] text-volt">
-          {formatGameDateTime(game.starts_at)}
+          {formatGameDateTime(game.starts_at, isPlayllu() ? locale : undefined, game.city)}
         </span>
         <span className="text-[13px] text-muted">
-          {formatCzk(game.price_czk)}
+          {formatMoney(game.price_czk, game.city)}
         </span>
       </div>
 
@@ -132,8 +134,9 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
         */}
         <PaymentMethodChoice
           gameId={game.id}
+          city={game.city}
           priceCzk={game.price_czk}
-          creditCzk={await getOwnCreditBalance()}
+          creditCzk={await getOwnCreditBalance(game.city)}
           /*
             SEATS, INCLUDING THE ONE THIS PLAYER IS ABOUT TO TAKE.
             `spotsLeft` is `capacity - bookedCount`, and since round 11
@@ -147,7 +150,7 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
             the "set the quantity" instruction is shown, and that sentence is
             true of exactly one of the two rails.
           */
-          embeddedCheckout={embeddedCheckoutEnabled()}
+          embeddedCheckout={embeddedCheckoutEnabled(game.city)}
           /*
             WHETHER THE DATABASE WILL ACTUALLY TAKE A PARTY OF THIRTEEN
             (round 33, item 3). The owner applies migrations by hand, so the
@@ -158,7 +161,7 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
           */
           partyUpToThirteen={(await appCapabilities()).partyUpToThirteen}
           reservation={{
-            when: formatGameDateTime(game.starts_at, await getLocale()),
+            when: formatGameDateTime(game.starts_at, locale, game.city),
             venue: game.venue,
             cutoffHours: await refundCutoffHours(),
           }}

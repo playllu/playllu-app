@@ -6,6 +6,8 @@ import type { PaymentReceipt } from "@/lib/email/templates/parts";
 import { resolveStrings } from "@/lib/i18n/resolve";
 import { termsAgreementWording } from "@/lib/legal/consentWording";
 import { creditsValidUntil } from "@/lib/legal/purchaseSummary";
+import { inCity } from "@/lib/cities/query";
+import { passTier } from "@/lib/pass/queries";
 import { parseCheckoutConsent } from "@/lib/payments/checkoutConsent";
 import type { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
 
@@ -31,7 +33,7 @@ type Service = ReturnType<typeof createServiceRoleSupabaseClient>;
  */
 export async function sendPurchaseEmails(
   supabase: Service,
-  input: { payload: string; outcome: string; sessionId: string; reference: string | null; amountCzk: number },
+  input: { payload: string; outcome: string; sessionId: string; reference: string | null; amountCzk: number; city: string },
 ): Promise<void> {
   try {
     if (input.outcome === "booked" || input.outcome === "credited") {
@@ -56,14 +58,15 @@ function termsFrom(payload: string): PaymentReceipt["terms"] {
 }
 
 function cardReceipt(
-  input: { sessionId: string; amountCzk: number; payload: string },
+  input: { sessionId: string; amountCzk: number; payload: string; city: string },
   extra: Partial<PaymentReceipt> = {},
 ): PaymentReceipt {
   const paidAt = new Date();
   return {
+    city: input.city,
     orderId: input.sessionId,
     paidAt: paidAt.toISOString(),
-    credits: creditsFromCzk(input.amountCzk),
+    credits: creditsFromCzk(input.amountCzk, input.city),
     amountCzk: input.amountCzk,
     method: "card",
     validUntil: creditsValidUntil(paidAt).toISOString(),
@@ -77,15 +80,18 @@ async function readerLocale(email: string, payload: string) {
   return (await emailLocalePreference(email)) ?? parseCheckoutConsent(payload)?.locale;
 }
 
-async function balanceCredits(supabase: Service, playerId: string): Promise<number | null> {
-  const { data, error } = await supabase.from("credit_ledger").select("delta_czk").eq("player_id", playerId);
+async function balanceCredits(supabase: Service, playerId: string, city: string): Promise<number | null> {
+  const { data, error } = await inCity(
+    supabase.from("credit_ledger").select("delta_czk").eq("player_id", playerId),
+    city,
+  );
   if (error || !data) return null;
-  return creditsFromCzk((data as { delta_czk: number }[]).reduce((sum, row) => sum + row.delta_czk, 0));
+  return creditsFromCzk((data as { delta_czk: number }[]).reduce((sum, row) => sum + row.delta_czk, 0), city);
 }
 
 async function afterCheckout(
   supabase: Service,
-  input: { payload: string; outcome: string; sessionId: string; amountCzk: number },
+  input: { payload: string; outcome: string; sessionId: string; amountCzk: number; city: string },
 ): Promise<void> {
   const { data: row } = await supabase
     .from("checkout_sessions")
@@ -114,7 +120,7 @@ async function afterCheckout(
       player.email,
       {
         paid: cardReceipt(input),
-        balanceCredits: await balanceCredits(supabase, session.player_id),
+        balanceCredits: await balanceCredits(supabase, session.player_id, input.city),
         gameFull: true,
       },
       locale,
@@ -123,7 +129,7 @@ async function afterCheckout(
   }
 
   const [{ data: game }, { data: booking }] = await Promise.all([
-    supabase.from("games").select("id, venue, starts_at").eq("id", session.game_id).maybeSingle(),
+    supabase.from("games").select("id, venue, starts_at, city").eq("id", session.game_id).maybeSingle(),
     session.booking_id
       ? supabase
           .from("bookings")
@@ -148,7 +154,7 @@ async function afterCheckout(
       ...context,
       bookingKind: session.kind === "add_guests" ? "guests" : "booking",
       // What THIS payment bought: the guests' places, not the whole booking's.
-      creditsPaid: creditsFromCzk(input.amountCzk),
+      creditsPaid: creditsFromCzk(input.amountCzk, input.city),
       receipt: cardReceipt(input, { usedForGame: true }),
     },
   });
@@ -157,7 +163,7 @@ async function afterCheckout(
 async function afterPurchase(
   supabase: Service,
   reference: string,
-  input: { payload: string; sessionId: string; amountCzk: number },
+  input: { payload: string; sessionId: string; amountCzk: number; city: string },
 ): Promise<void> {
   const { data: topup } = await supabase
     .from("credit_topups")
@@ -177,14 +183,17 @@ async function afterPurchase(
     .maybeSingle();
   if (!player?.email) return;
 
-  const paid = cardReceipt(input);
+  const tier = purchase.pass_games ? await passTier(input.city, purchase.pass_games) : null;
+  const paid = cardReceipt(input, {
+    validUntil: creditsValidUntil(new Date(), tier?.validityDays).toISOString(),
+  });
   await sendCreditsPurchasedEmail(
     player.email,
     {
       // A pass is sold as a number of Credits at a discount: the count is the
       // tier's, not the crowns divided by the full price.
       paid: purchase.pass_games ? { ...paid, credits: purchase.pass_games } : paid,
-      balanceCredits: await balanceCredits(supabase, purchase.player_id),
+      balanceCredits: await balanceCredits(supabase, purchase.player_id, input.city),
     },
     await readerLocale(player.email, input.payload),
   );
@@ -198,7 +207,7 @@ async function afterPurchase(
 async function afterBookingPayment(
   supabase: Service,
   bookingId: string,
-  input: { payload: string; sessionId: string; amountCzk: number },
+  input: { payload: string; sessionId: string; amountCzk: number; city: string },
 ): Promise<void> {
   const { data: booking } = await supabase
     .from("bookings")
@@ -208,7 +217,7 @@ async function afterBookingPayment(
   if (!booking) return;
 
   const [{ data: game }, { data: player }] = await Promise.all([
-    supabase.from("games").select("id, venue, starts_at").eq("id", booking.game_id).maybeSingle(),
+    supabase.from("games").select("id, venue, starts_at, city").eq("id", booking.game_id).maybeSingle(),
     supabase.from("players").select("email, nickname").eq("id", booking.player_id).maybeSingle(),
   ]);
   if (!game || !player?.email) return;
@@ -220,7 +229,7 @@ async function afterBookingPayment(
     locale: await readerLocale(player.email, input.payload),
     context: {
       ...context,
-      creditsPaid: creditsFromCzk(input.amountCzk),
+      creditsPaid: creditsFromCzk(input.amountCzk, input.city),
       receipt: cardReceipt(input, { usedForGame: true }),
     },
   });

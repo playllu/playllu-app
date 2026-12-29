@@ -8,7 +8,7 @@ import {
   pitchCostInForce,
   type PitchCostPair,
 } from "@/lib/admin/venues/pitchCosts";
-import { formatCzk } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import type { PitchSeason } from "@/lib/types/database";
 import { strings } from "@/lib/strings";
 
@@ -38,10 +38,12 @@ const FIELD_NAME: Record<PitchSeason, "summerCzk" | "winterCzk"> = {
  */
 export function VenuePitchCostForm({
   venueId,
+  city,
   costs,
   season,
 }: {
   venueId: string;
+  city: string;
   costs: PitchCostPair | null;
   season: PitchSeason;
 }) {
@@ -134,7 +136,7 @@ export function VenuePitchCostForm({
         <PendingButton label={copy.costSave} testId="venue-pitch-cost-save" />
         {saved && (
           <p role="status" data-testid="venue-pitch-cost-saved" className="m-0 text-small text-volt">
-            {copy.costSaved.replace("{amount}", formatCzk(pitchCostInForce(saved, season)))}
+            {copy.costSaved.replace("{amount}", formatMoney(pitchCostInForce(saved, season), city))}
           </p>
         )}
       </div>

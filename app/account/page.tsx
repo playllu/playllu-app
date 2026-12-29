@@ -28,11 +28,18 @@ import { getSessionUser, requireCurrentPlayer } from "@/lib/auth/session";
 import { splitHistory } from "@/lib/booking/history";
 import {
   getOwnCreditBalance,
+  getOwnCreditBalances,
   listOwnBookings,
   listOwnWaitlisted,
 } from "@/lib/booking/queries";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 import { listMyBatches } from "@/lib/pass/queries";
+import { passHref } from "@/lib/pass/href";
+import { findCity } from "@/lib/cities/catalog";
+import { listCities } from "@/lib/cities/server";
+import { fillTemplate } from "@/lib/i18n/template";
+import { getPlaylluStrings } from "@/lib/playllu/server";
+import { cityName } from "@/lib/playllu/strings";
 import { playerBadges } from "@/lib/profile/badges";
 import { profileStats } from "@/lib/profile/stats";
 import { playersMetFor } from "@/lib/profile/playersMet";
@@ -115,8 +122,8 @@ export default async function AccountPage({
    * The wallet reads are the two that are genuinely tab-specific, and they are
    * cheap enough not to be worth branching a `Promise.all` around.
    */
-  const [balanceCzk, batches, bookings, waitlisted, capabilities] = await Promise.all([
-    getOwnCreditBalance(),
+  const [wallets, batches, bookings, waitlisted, capabilities] = await Promise.all([
+    ownWallets(player.home_city),
     // The wallet broken into batches (§4.2). A single number cannot say that
     // 750 of a 900 balance runs out on the 3rd, which is the one thing a pass
     // holder needs in order to use it.
@@ -235,16 +242,23 @@ export default async function AccountPage({
             wallet lost its second heading and its second card, so the space
             around it was sized for a block twice this tall.
           */}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <CreditBalance balanceCzk={balanceCzk} batches={batches} />
+          {wallets.map((wallet) => (
+          <div key={wallet.city} className="mt-6 flex flex-wrap items-center gap-3">
+            <CreditBalance
+              city={wallet.city}
+              title={wallet.title}
+              balanceCzk={wallet.balanceCzk}
+              batches={batches.filter((batch) => batch.city === wallet.city)}
+            />
             <Link
-              href="/pass"
+              href={passHref(wallet.city)}
               data-testid="topup-cta"
               className="rounded-control border border-hairline-volt px-4 py-2 text-[13px] font-bold uppercase tracking-wide text-volt no-underline transition hover:bg-volt/10"
             >
               {t.account.topupCta}
             </Link>
           </div>
+          ))}
 
           {/*
             EVERYTHING THAT WAS UNDER "Settings" (round 16, item 14).
@@ -471,4 +485,27 @@ export default async function AccountPage({
       <ToastFromQuery query={query} />
     </main>
   );
+}
+
+/**
+ * One wallet per city the player holds Credits in, their own city first and
+ * always there. A Credit pays only where it was bought, so one total across
+ * Prague and Bangkok would be a number nobody can spend.
+ */
+async function ownWallets(
+  homeCity: string | null | undefined,
+): Promise<{ city: string; title?: string; balanceCzk: number }[]> {
+  if (!isPlayllu()) return [{ city: "prague", balanceCzk: await getOwnCreditBalance("prague") }];
+
+  const [balances, cities, words] = await Promise.all([getOwnCreditBalances(), listCities(), getPlaylluStrings()]);
+  const own = findCity(cities, homeCity)?.status === "live" ? homeCity! : "prague";
+  const held = [...balances].filter(([city, amount]) => city !== own && amount !== 0).map(([city]) => city);
+  return [own, ...held].map((slug) => {
+    const city = findCity(cities, slug);
+    return {
+      city: slug,
+      title: city ? fillTemplate(words.creditsIn, { city: cityName(words, city) }) : undefined,
+      balanceCzk: balances.get(slug) ?? 0,
+    };
+  });
 }

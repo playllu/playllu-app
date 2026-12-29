@@ -12,7 +12,9 @@ import { gamePath } from "@/lib/games/link";
 import { siteUrl } from "@/lib/site";
 import { requireCurrentPlayer } from "@/lib/auth/session";
 import { getOwnBookingWithGame } from "@/lib/booking/queries";
-import { formatCzk, formatGameDateTime } from "@/lib/format";
+import { formatGameDateTime, formatMoney } from "@/lib/format";
+import { cityMoney } from "@/lib/cities/money";
+import { passHref } from "@/lib/pass/href";
 import { amountDueCzk } from "@/lib/payments/spd";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 import { pluralise } from "@/lib/i18n/plural";
@@ -105,7 +107,7 @@ export default async function ConfirmationPage({
    * offer. Read here rather than hardcoded so the number cannot drift away
    * from what the pass page actually sells.
    */
-  const tiers = await listPassTiers();
+  const tiers = await listPassTiers(game.city);
   const isCredit = booking.payment_method === "credit";
   const isSeed = booking.payment_method === "seed_free";
   const amountDue = amountDueCzk(booking.price_czk, booking.credit_applied_czk);
@@ -157,14 +159,14 @@ export default async function ConfirmationPage({
     if (paidSession) {
       const charged = paidAmount ?? 0;
       const seats = addedGuests > 0 ? addedGuests : 1 + booking.guest_count;
-      await queueCapiEvent({ name: "Purchase", eventId: paidSession, playerId: booking.player_id, path: `/game/${game.id}/book/confirmation`, value: charged });
+      await queueCapiEvent({ name: "Purchase", eventId: paidSession, playerId: booking.player_id, path: `/game/${game.id}/book/confirmation`, value: charged, city: game.city });
       analytics.push({
         event: "purchase",
         event_id: paidSession,
         ecommerce: {
           transaction_id: paidSession,
           value: charged,
-          currency: "CZK",
+          currency: cityMoney(game.city).currency,
           items: [{ item_id: game.id, item_name: `${game.venue} · ${game.starts_at.slice(0, 10)}`, item_category: "single", price: seats ? Math.round(charged / seats) : charged, quantity: seats }],
         },
       });
@@ -246,7 +248,7 @@ export default async function ConfirmationPage({
         </h1>
 
         <div className="mt-3 text-[13px] tracking-[1px] text-volt">
-          {formatGameDateTime(game.starts_at)}
+          {formatGameDateTime(game.starts_at, undefined, game.city)}
         </div>
 
         {/* Instant-confirmed outcomes: nothing to pay, so no payment block. */}
@@ -277,7 +279,7 @@ export default async function ConfirmationPage({
                   few: t.games.addGuests.creditFew,
                   many: t.games.addGuests.creditMany,
                 },
-                creditsFromCzk(booking.credit_applied_czk),
+                creditsFromCzk(booking.credit_applied_czk, game.city),
                 locale,
               )}
             </span>
@@ -294,7 +296,7 @@ export default async function ConfirmationPage({
                 data-testid="amount-due"
                 className="font-display text-[32px] leading-none text-volt"
               >
-                {formatCzk(amountDue)}
+                {formatMoney(amountDue, game.city)}
               </span>
             </div>
 
@@ -325,7 +327,7 @@ export default async function ConfirmationPage({
 
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Link
-                  href="/pass"
+                  href={passHref(game.city)}
                   data-testid="get-credits"
                   className="inline-flex min-h-11 items-center justify-center rounded-control bg-volt px-5 text-body-lg font-bold text-ink no-underline transition-colors hover:bg-volt-dim"
                 >
@@ -370,6 +372,7 @@ export default async function ConfirmationPage({
         */}
         <a
           href={googleCalendarUrl({
+            city: game.city,
             venue: game.venue,
             startsAt: game.starts_at,
             durationMinutes: game.duration_minutes,

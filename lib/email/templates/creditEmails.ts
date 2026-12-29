@@ -37,7 +37,7 @@ export function creditsPurchasedEmail(props: CreditsPurchasedProps, env: EmailEn
   const copy = e.creditsPurchased;
   const values = {
     credits: credits(env, props.paid.credits),
-    date: formatDate(props.paid.validUntil, env.locale),
+    date: formatDate(props.paid.validUntil, env.locale, props.paid.city),
   };
 
   return renderEmail({
@@ -63,6 +63,7 @@ export function creditsPurchasedEmail(props: CreditsPurchasedProps, env: EmailEn
 }
 
 export interface CreditsExpiringProps {
+  city: string;
   /** What is left in the batch — not what was bought. */
   credits: number;
   expiresAt: string;
@@ -78,7 +79,7 @@ export function creditsExpiringEmail(props: CreditsExpiringProps, env: EmailEnv)
   const copy = e.creditsExpiring;
   const values = {
     credits: credits(env, props.credits),
-    date: formatDate(props.expiresAt, env.locale),
+    date: formatDate(props.expiresAt, env.locale, props.city),
   };
 
   return renderEmail({

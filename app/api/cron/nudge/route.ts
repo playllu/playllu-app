@@ -31,7 +31,7 @@ export async function GET(request: Request) {
 
   const { data: fullGames, error: gamesError } = await supabase
     .from("games")
-    .select("id, venue, starts_at")
+    .select("id, venue, starts_at, city")
     .eq("status", "full")
     .gt("starts_at", new Date().toISOString());
 

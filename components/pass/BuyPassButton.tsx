@@ -31,12 +31,15 @@ function isPill(variant: BuyVariant): variant is keyof typeof PILL {
  * the booking flow follows: walk the whole thing, authenticate at the end.
  */
 export function BuyPassButton({
+  city,
   games,
   label,
   variant = "primary",
   signedIn,
   configured,
 }: {
+  /** Whose pass it is: the server prices it from the city, never from this page. */
+  city: string;
   games: number;
   label: string;
   /**
@@ -111,6 +114,7 @@ export function BuyPassButton({
 
   return (
     <form action={formAction}>
+      <input type="hidden" name="city" value={city} />
       <input type="hidden" name="games" value={games} />
       <Submit
         label={signedIn ? label : t.booking.logInToClaim}

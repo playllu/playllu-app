@@ -65,7 +65,8 @@ export async function GET(request: Request) {
     try {
       // In the player's own language, and in Credits — never crowns.
       await sendCreditsExpiringEmail(player.email, {
-        credits: creditsFromCzk(batch.remaining_czk),
+        city: batch.city ?? "prague",
+        credits: creditsFromCzk(batch.remaining_czk, batch.city ?? "prague"),
         expiresAt: batch.expires_at,
       });
       warned += 1;

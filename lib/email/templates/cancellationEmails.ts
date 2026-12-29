@@ -38,7 +38,7 @@ export function cancellationCreditEmail(
   const e = env.t.emails;
   const copy = e.cancellationCredit;
   const values = {
-    when: when(env, props.startsAt),
+    when: when(env, props),
     venue: props.venue,
     credits: credits(env, props.creditsReturned),
     hours: env.cutoffHours,
@@ -90,7 +90,7 @@ export function gameCancelledEmail(props: GameCancelledProps, env: EmailEnv): Re
   const e = env.t.emails;
   const copy = e.gameCancelled;
   const values = {
-    when: when(env, props.startsAt),
+    when: when(env, props),
     venue: props.venue,
     credits: credits(env, props.creditsReturned),
     extensionDays: policy.credits.cancelledGameExtensionDays,
@@ -110,7 +110,7 @@ export function gameCancelledEmail(props: GameCancelledProps, env: EmailEnv): Re
       whenRow(env, props),
       whereRow(env, props),
       ...returnedRow(env, props.creditsReturned),
-      ...validUntilRow(env, credited ? props.creditValidUntil : null),
+      ...validUntilRow(env, credited ? props.creditValidUntil : null, props.city),
     ],
     cta: { href: `${env.baseUrl}/games`, label: e.common.findAnother },
     smallPrint: plainSmallPrint(env),
@@ -122,6 +122,6 @@ export function gameCancelledEmail(props: GameCancelledProps, env: EmailEnv): Re
  * "Nově platí do {datum}" — Texty pro web 5.3 asks the cancellation email for
  * the new date, not only "seven days longer" (2026-12-01).
  */
-function validUntilRow(env: EmailEnv, validUntil: string | null | undefined): EmailRow[] {
-  return validUntil ? [{ label: env.t.emails.receipt.validUntil, value: formatDate(validUntil, env.locale) }] : [];
+function validUntilRow(env: EmailEnv, validUntil: string | null | undefined, city: string): EmailRow[] {
+  return validUntil ? [{ label: env.t.emails.receipt.validUntil, value: formatDate(validUntil, env.locale, city) }] : [];
 }

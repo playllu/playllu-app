@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { fromMinorUnits, toMinorUnits } from "@/lib/payments/minorUnits";
 import {
-  minorUnitsToCzk,
   parseCheckoutSession,
   SIGNATURE_TOLERANCE_SECONDS,
   verifyStripeSignature,
@@ -135,7 +135,7 @@ describe("parseCheckoutSession", () => {
       },
     });
 
-  it("pulls the four fields the handler needs", () => {
+  it("pulls the fields the handler needs", () => {
     // Act
     const parsed = parseCheckoutSession(session());
 
@@ -145,7 +145,19 @@ describe("parseCheckoutSession", () => {
       clientReferenceId: "11111111-1111-1111-1111-111111111111",
       amountTotal: 45000,
       currency: "czk",
+      city: null,
     });
+  });
+
+  it("does not settle a session that completed without the money, and does when it arrives", () => {
+    // Arrange
+    const event = (type: string, payment_status: string) =>
+      JSON.stringify({ type, data: { object: { id: "cs_1", payment_status, amount_total: 30000, currency: "thb" } } });
+
+    // Act + Assert
+    expect(parseCheckoutSession(event("checkout.session.completed", "unpaid"))).toBeNull();
+    expect(parseCheckoutSession(event("checkout.session.completed", "paid"))?.amountTotal).toBe(30000);
+    expect(parseCheckoutSession(event("checkout.session.async_payment_succeeded", "paid"))?.amountTotal).toBe(30000);
   });
 
   it("ignores an event of any other type", () => {
@@ -175,13 +187,22 @@ describe("parseCheckoutSession", () => {
   });
 });
 
-describe("minorUnitsToCzk", () => {
+describe("fromMinorUnits", () => {
   it("converts haléře to koruny", () => {
-    expect(minorUnitsToCzk(15000)).toBe(150);
-    expect(minorUnitsToCzk(45000)).toBe(450);
+    expect(fromMinorUnits(15000, "CZK")).toBe(150);
+    expect(fromMinorUnits(45000, "CZK")).toBe(450);
   });
 
   it("rounds DOWN, so a payment one haléř short cannot read as exact", () => {
-    expect(minorUnitsToCzk(14999)).toBe(149);
+    expect(fromMinorUnits(14999, "CZK")).toBe(149);
+  });
+});
+
+describe("toMinorUnits", () => {
+  it("knows which currencies have nothing smaller than themselves", () => {
+    expect(toMinorUnits(180, "CZK")).toBe(18000);
+    expect(toMinorUnits(300, "THB")).toBe(30000);
+    expect(toMinorUnits(50000, "VND")).toBe(50000);
+    expect(fromMinorUnits(50000, "vnd")).toBe(50000);
   });
 });

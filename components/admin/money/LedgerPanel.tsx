@@ -1,7 +1,8 @@
 import { ExportCsvLink } from "@/components/admin/ExportCsvLink";
 import { Panel } from "@/components/admin/ui/Panel";
 import type { Transaction } from "@/lib/admin/financials";
-import { formatCzk, formatDate } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
+import { formatDate } from "@/lib/format";
 import { strings } from "@/lib/strings";
 
 /**
@@ -45,7 +46,7 @@ export function LedgerPanel({ transactions }: { transactions: Transaction[] }) {
                 }`}
               >
                 {tx.amountCzk >= 0 ? "+" : "−"}
-                {formatCzk(Math.abs(tx.amountCzk))}
+                {formatAdminMoney(Math.abs(tx.amountCzk))}
               </span>
             </li>
           ))}

@@ -2,6 +2,7 @@ import { canOfferCancel, isCancellationRefundable } from "@/lib/booking/badges";
 import { hasFinished } from "@/lib/games/duration";
 import { policy } from "@/lib/policy";
 import { refundCutoffHours } from "@/lib/policy/refundCutoff";
+import { inCity } from "@/lib/cities/query";
 import { createServerSupabaseClient } from "@/lib/supabase/clients";
 import type { Database } from "@/lib/types/database";
 
@@ -120,17 +121,27 @@ export async function listOwnBookings(): Promise<BookingWithGame[]> {
     );
 }
 
+/** What the caller holds in each city, for the wallet. Only cities with any movement appear. */
+export async function getOwnCreditBalances(): Promise<Map<string, number>> {
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.from("credit_ledger").select("city, delta_czk");
+  const totals = new Map<string, number>();
+  if (error || !data) return totals;
+  for (const row of data) totals.set(row.city, (totals.get(row.city) ?? 0) + row.delta_czk);
+  return totals;
+}
+
 /**
- * Wallet balance as `SUM(delta_czk)` over the player's own ledger rows.
+ * Wallet balance in one city as `SUM(delta_czk)` over the player's own ledger rows.
  *
  * Computed server-side from the ledger, which is the authority. The ledger is
  * append-only by privilege, so summing it is always correct; a balance cached
  * anywhere else would be a second source of truth able to disagree with it.
  */
-export async function getOwnCreditBalance(): Promise<number> {
+export async function getOwnCreditBalance(city: string): Promise<number> {
   const supabase = await createServerSupabaseClient();
 
-  const { data, error } = await supabase.from("credit_ledger").select("delta_czk");
+  const { data, error } = await inCity(supabase.from("credit_ledger").select("delta_czk"), city);
   if (error || !data) return 0;
 
   return data.reduce((sum, row) => sum + row.delta_czk, 0);

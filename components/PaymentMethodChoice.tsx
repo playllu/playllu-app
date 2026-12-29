@@ -9,14 +9,17 @@ import { creditCount, reservationSummary } from "@/lib/legal/purchaseSummary";
 import { describeBookingError } from "@/lib/booking/errors";
 import { useLocale, useStrings } from "@/components/LocaleProvider";
 import { GuestOverflowSelect } from "@/components/game/GuestOverflowSelect";
-import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/creditPrice";
+import { creditPrice } from "@/lib/cities/money";
 import { pluralise } from "@/lib/i18n/plural";
 import Link from "next/link";
-import { formatCzk } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
+import { passHref } from "@/lib/pass/href";
 import { policy } from "@/lib/policy";
 
 export interface PaymentMethodChoiceProps {
   gameId: string;
+  /** Whose Credits pay for it, and in what currency. */
+  city: string;
   /** This game's price PER SEAT, for deciding whether the wallet covers it. */
   priceCzk: number;
   /** The player's wallet balance, read server-side from the ledger. */
@@ -99,6 +102,7 @@ const INITIAL: BookingActionState = { status: "idle" };
  */
 export function PaymentMethodChoice({
   gameId,
+  city,
   priceCzk,
   creditCzk,
   spotsLeft,
@@ -158,8 +162,7 @@ export function PaymentMethodChoice({
    * anyway.
    */
   const onlineReady = Boolean(
-    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ||
-      process.env.NEXT_PUBLIC_STRIPE_PAYMENT_URL,
+    embeddedCheckout || (city === "prague" && process.env.NEXT_PUBLIC_STRIPE_PAYMENT_URL),
   );
 
   /*
@@ -198,7 +201,7 @@ export function PaymentMethodChoice({
    * arithmetic, stated once on the surface that decides whether to offer the
    * option at all. If they disagree the database is right and the UI is lying.
    */
-  const partyCreditCzk = PASS_REFERENCE_PRICE_CZK * seats;
+  const partyCreditCzk = creditPrice(city) * seats;
   // ~~AND THE GAME HAS TO TAKE CREDIT AT ALL~~ — every game does since round 40.
   const creditCovers = creditCzk >= partyCreditCzk;
 
@@ -339,7 +342,7 @@ export function PaymentMethodChoice({
                     locale,
                   ),
                 )
-                .replace("{total}", formatCzk(partyPrice))}
+                .replace("{total}", formatMoney(partyPrice, city))}
             </p>
           )}
 
@@ -398,7 +401,7 @@ export function PaymentMethodChoice({
               */}
               {!creditCovers && (
                 <Link
-                  href="/pass"
+                  href={passHref(city)}
                   data-testid="add-credits"
                   className="mt-3 inline-flex min-h-11 items-center rounded-pill border-2 border-hairline-volt px-4 text-small font-bold text-volt no-underline transition-colors hover:border-volt"
                 >

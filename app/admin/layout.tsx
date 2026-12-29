@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminCitySwitch } from "@/components/admin/AdminCitySwitch";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { strings } from "@/lib/strings";
@@ -98,6 +99,7 @@ export default async function AdminLayout({
           site" did. Three things restated in a row of their own.
         */}
         <div className="mt-3">
+          <AdminCitySwitch />
           <AdminNav />
         </div>
       </header>

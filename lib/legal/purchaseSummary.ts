@@ -1,4 +1,4 @@
-import { formatCzk, formatDate } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { fillTemplate } from "@/lib/i18n/template";
 import type { Locale } from "@/lib/i18n/locales";
 import { pluralise } from "@/lib/i18n/plural";
@@ -29,12 +29,15 @@ export function creditCount(count: number, locale: Locale, t: Strings): string {
   );
 }
 
-/** Credits are valid `policy.credits.validityDays` from the moment they are added. */
-export function creditsValidUntil(paidAt: Date): Date {
-  return new Date(paidAt.getTime() + policy.credits.validityDays * DAY_MS);
+/** From the moment they are added: a pass's own days (Bangkok's have them), else `policy.credits.validityDays`. */
+export function creditsValidUntil(paidAt: Date, validityDays?: number | null): Date {
+  return new Date(paidAt.getTime() + (validityDays ?? policy.credits.validityDays) * DAY_MS);
 }
 
 export interface CreditPurchase {
+  city: string;
+  /** The pass's own validity; absent for everything that keeps the ordinary one. */
+  validityDays?: number | null;
   credits: number;
   amountCzk: number;
   /** A pass's name; absent for a single game, which is just "1 Kredit". */
@@ -52,9 +55,9 @@ export function creditPurchaseSummary(
   const count = creditCount(purchase.credits, locale, t);
   return fillTemplate(t.purchase.creditSummary, {
     credits: purchase.packageName ? `${purchase.packageName} – ${count}` : count,
-    amount: formatCzk(purchase.amountCzk),
-    days: String(policy.credits.validityDays),
-    date: formatDate(creditsValidUntil(purchase.paidAt), locale),
+    amount: formatMoney(purchase.amountCzk, purchase.city),
+    days: String(purchase.validityDays ?? policy.credits.validityDays),
+    date: formatDate(creditsValidUntil(purchase.paidAt, purchase.validityDays), locale, purchase.city),
     terms: `[${t.purchase.termsLinkLabel}](${purchase.termsUrl})`,
   });
 }

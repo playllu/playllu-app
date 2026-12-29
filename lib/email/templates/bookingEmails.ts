@@ -1,5 +1,5 @@
 import type { EmailAttachment } from "@/lib/email/sendEmail";
-import { formatCzk } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { renderEmail, type RenderedEmail } from "./layout";
 import {
   bookingSmallPrint,
@@ -40,7 +40,7 @@ export function bookingConfirmedEmail(props: BookingConfirmedProps, env: EmailEn
   const e = env.t.emails;
   const copy = props.kind === "guests" ? e.guestsAdded : e.bookingConfirmed;
   const values = {
-    when: when(env, props.startsAt),
+    when: when(env, props),
     venue: props.venue,
     hours: env.cutoffHours,
     places: placesPhrase(env, props.places),
@@ -93,9 +93,9 @@ export interface SpotHeldProps extends GameFacts {
  */
 export function spotHeldEmail(props: SpotHeldProps, env: EmailEnv): RenderedEmail {
   const e = env.t.emails;
-  const amount = formatCzk(props.amountDueCzk);
+  const amount = formatMoney(props.amountDueCzk, props.city);
   const values = {
-    when: when(env, props.startsAt),
+    when: when(env, props),
     venue: props.venue,
     amount,
     vs: props.variableSymbol,

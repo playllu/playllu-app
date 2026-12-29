@@ -26,6 +26,8 @@ export interface DirectoryPlayer {
   country: string | null;
   skillLevel: SkillLevel | null;
   marketingOptIn: boolean;
+  /** The city the admin is looking at: `balanceCzk` is the wallet there. */
+  city: string;
   /** `SUM(credit_ledger.delta_czk)` — the ledger is the authority. */
   balanceCzk: number;
   /** Every booking row, whatever became of it — the figure the list has always shown. */

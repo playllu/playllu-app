@@ -10,7 +10,8 @@ import { WeeklyRevenuePanel } from "@/components/admin/money/WeeklyRevenuePanel"
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { appCapabilities } from "@/lib/db/capabilities";
-import { formatCzk, formatDate } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
+import { formatDate } from "@/lib/format";
 import { getAdminStats } from "@/lib/stats/queries";
 import { readStatWindow } from "@/lib/stats/window";
 import { strings } from "@/lib/strings";
@@ -137,7 +138,7 @@ export default async function FinancialsPage({
         <StatCard
           testId="financials-revenue"
           label={strings.admin.revenueLabel}
-          value={formatCzk(f.revenueCzk)}
+          value={formatAdminMoney(f.revenueCzk)}
           detail={
             delta === null ? undefined : (
               <span data-testid="revenue-delta">
@@ -158,7 +159,7 @@ export default async function FinancialsPage({
           testId="financials-average"
           tone="white"
           label={strings.admin.avgPerGameLabel}
-          value={f.avgPerGameCzk === null ? "—" : formatCzk(f.avgPerGameCzk)}
+          value={f.avgPerGameCzk === null ? "—" : formatAdminMoney(f.avgPerGameCzk)}
           hint={strings.admin.money.avgHint}
         />
         <StatCard

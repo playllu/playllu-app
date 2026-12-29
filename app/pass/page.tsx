@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Headline } from "@/components/playllu/Headline";
 import { PassTierCard } from "@/components/pass/PassTierCard";
 import { isPlayllu } from "@/lib/brand";
 import { getSessionUser } from "@/lib/auth/session";
-import { listPassTiers } from "@/lib/pass/queries";
+import { findCity, type City } from "@/lib/cities/catalog";
+import { currentCity, listCities } from "@/lib/cities/server";
+import { passHref } from "@/lib/pass/href";
+import { listPassTiers, mostPopularGames } from "@/lib/pass/queries";
+import { cityMoney } from "@/lib/cities/money";
+import { getPlaylluStrings, getPlaylluWords } from "@/lib/playllu/server";
+import { cityName } from "@/lib/playllu/strings";
 import { getStrings } from "@/lib/i18n/server";
 import { searchListing } from "@/lib/seo/site";
 
@@ -33,9 +40,15 @@ export const dynamic = "force-dynamic";
  * account should be able to see what it costs first; the buy button is what
  * needs a session, and it says so.
  */
-export default async function PassPage() {
+export default async function PassPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const t = await getStrings();
-  const [tiers, user] = await Promise.all([listPassTiers(), getSessionUser()]);
+  const { city, live } = await passCity((await searchParams)?.city);
+  const [tiers, user] = await Promise.all([listPassTiers(city), getSessionUser()]);
+  const popular = mostPopularGames(tiers);
 
   if (isPlayllu()) {
     return (
@@ -54,17 +67,21 @@ export default async function PassPage() {
             </p>
           </div>
         </div>
+        {live.length > 1 && <PassCities cities={live} selected={city} />}
         <div className="mt-9 grid gap-4 md:grid-cols-6 md:gap-5" data-testid="pass-tiers">
           {tiers.map((tier, index) => (
-            // Three across, then two wider ones: the design's five passes.
-            <div key={tier.games} className={index < 3 ? "md:col-span-2" : "md:col-span-3"}>
-              <PassTierCard tier={tier} signedIn={user !== null} />
+            // Three across, then two wider ones: the design's five passes. Four stand two by two.
+            <div key={tier.games} className={tiers.length !== 4 && index < 3 ? "md:col-span-2" : "md:col-span-3"}>
+              <PassTierCard tier={tier} mostPopular={tier.games === popular} signedIn={user !== null} />
             </div>
           ))}
         </div>
         <section className="mt-10 max-w-[720px]">
           <h2 className="m-0 font-display text-[30px] leading-none text-oat">{t.pass.howItWorks}</h2>
-          <p className="mb-0 mt-3 text-body-lg leading-relaxed text-sand">{t.pass.howItWorksBody}</p>
+          <p className="mb-0 mt-3 text-body-lg leading-relaxed text-sand">
+            {t.pass.howItWorksBody}
+            {cityMoney(city).currency === "THB" && ` ${(await getPlaylluWords()).promptPay}`}
+          </p>
         </section>
       </main>
     );
@@ -115,7 +132,7 @@ export default async function PassPage() {
 
       <div className="mt-4 flex flex-col gap-3" data-testid="pass-tiers">
         {tiers.map((tier) => (
-          <PassTierCard key={tier.games} tier={tier} signedIn={user !== null} />
+          <PassTierCard key={tier.games} tier={tier} mostPopular={tier.games === popular} signedIn={user !== null} />
         ))}
       </div>
 
@@ -139,5 +156,36 @@ export default async function PassPage() {
         */}
       </section>
     </main>
+  );
+}
+
+/** Whose passes: the city in the address, else the reader's own, else Prague. Only a live city sells any. */
+async function passCity(requested: string | string[] | undefined): Promise<{ city: string; live: City[] }> {
+  if (!isPlayllu()) return { city: "prague", live: [] };
+  const [cities, own] = await Promise.all([listCities(), currentCity()]);
+  const live = cities.filter((city) => city.status === "live");
+  const asked = typeof requested === "string" ? findCity(live, requested) : null;
+  return { city: (asked ?? own)?.slug ?? "prague", live };
+}
+
+/** A Credit works in one city, so the page says which one before it says a price. */
+async function PassCities({ cities, selected }: { cities: City[]; selected: string }) {
+  const words = await getPlaylluStrings();
+  return (
+    <nav aria-label={words.chooseCity} data-testid="pass-cities" className="mt-8 flex flex-wrap items-center gap-2.5">
+      {cities.map((city) => (
+        <Link
+          key={city.slug}
+          href={passHref(city.slug)}
+          aria-current={city.slug === selected ? "page" : undefined}
+          className={`inline-flex min-h-11 items-center rounded-pill px-5 text-body font-extrabold no-underline ${
+            city.slug === selected ? "bg-terracotta text-oat" : "border border-bark text-oat hover:border-terracotta"
+          }`}
+        >
+          {cityName(words, city)}
+        </Link>
+      ))}
+      <p className="m-0 text-small text-sand">{words.passCityNote}</p>
+    </nav>
   );
 }

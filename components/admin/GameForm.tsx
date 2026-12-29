@@ -15,8 +15,11 @@ import {
   SURFACES,
 } from "@/lib/admin/gameForm";
 import { LanguagePill } from "@/components/game/LanguagePill";
-import { gameLanguageOf, type GameLanguage } from "@/lib/games/language";
+import { gameLanguageOf, gameLanguagesIn, type GameLanguage } from "@/lib/games/language";
 import { priceForDurationCzk } from "@/lib/games/price";
+import { isPlayllu } from "@/lib/brand";
+import { cityMoney, creditPrice, inCurrencyOf } from "@/lib/cities/money";
+import { instantAt, wallClock } from "@/lib/cities/wallClock";
 import { phoneAfterOrganizerChange } from "@/lib/admin/organizerPhone";
 import { strings } from "@/lib/strings";
 import type { Database, GameSurface, SkillLevel } from "@/lib/types/database";
@@ -82,6 +85,7 @@ const BOT_CHOICES = Array.from({ length: 11 }, (_, n) => n);
  * reset, so a rejected submit leaves the work intact and only the error is new.
  */
 export function GameForm({
+  city,
   action,
   venues,
   game,
@@ -96,6 +100,8 @@ export function GameForm({
   defaultRecurring = false,
   canAddBots = false,
 }: {
+  /** Sets the clock the kick-off is typed in, the price and the languages on offer. */
+  city: string;
   action: (state: AdminActionState, formData: FormData) => Promise<AdminActionState>;
   venues: VenueRow[];
   /**
@@ -182,7 +188,7 @@ export function GameForm({
   // The visible wall-clock text and the absolute instant that is actually
   // submitted, kept as two pieces of state for the reason in the header.
   const [startsAtLocal, setStartsAtLocal] = useState(() =>
-    game ? toLocalInputValue(game.starts_at) : "",
+    game ? toLocalInputValue(game.starts_at, city) : "",
   );
   const [startsAtIso, setStartsAtIso] = useState(game?.starts_at ?? "");
 
@@ -222,7 +228,7 @@ export function GameForm({
   );
   // Round 18 item 2 — resolved through `gameLanguageOf` so a pre-migration row
   // (no such property) reads as the column default rather than as undefined.
-  const [language, setLanguage] = useState<GameLanguage>(gameLanguageOf(game?.language));
+  const [language, setLanguage] = useState<GameLanguage>(game ? gameLanguageOf(game.language) : gameLanguagesIn(city)[0]);
   const [organizerTelegram, setOrganizerTelegram] = useState(
     organizer?.organizer_telegram ?? "",
   );
@@ -266,7 +272,7 @@ export function GameForm({
    * proposes the 60-minute price rather than nothing.
    */
   const prefillForDuration = (minutes: string) =>
-    String(priceForDurationCzk(minutes.trim() === "" ? null : Number(minutes)));
+    String(city === "prague" ? priceForDurationCzk(minutes.trim() === "" ? null : Number(minutes)) : creditPrice(city));
 
   const [priceCzk, setPriceCzk] = useState(
     game?.price_czk != null
@@ -358,8 +364,7 @@ export function GameForm({
                 onChange={(event) => {
                   const value = event.target.value;
                   setStartsAtLocal(value);
-                  const parsed = value ? new Date(value) : null;
-                  setStartsAtIso(parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : "");
+                  setStartsAtIso(isoFromInput(value, city));
                 }}
               />
               {errors.startsAt && <p className={ERROR}>{errors.startsAt}</p>}
@@ -420,7 +425,7 @@ export function GameForm({
 
             <div className="min-w-0">
               <label className={LABEL} htmlFor="priceCzk">
-                {strings.admin.priceLabel}
+                {inCurrencyOf(city, strings.admin.priceLabel)}
               </label>
               <input
                 id="priceCzk"
@@ -433,7 +438,7 @@ export function GameForm({
                 value={priceCzk}
                 onChange={(event) => setPriceCzk(event.target.value)}
               />
-              <p className={HINT}>{strings.admin.priceDerivedHint}</p>
+              {city === "prague" && <p className={HINT}>{strings.admin.priceDerivedHint}</p>}
               {errors.priceCzk && <p className={ERROR}>{errors.priceCzk}</p>}
             </div>
 
@@ -598,8 +603,11 @@ export function GameForm({
                     value={language}
                     onChange={(event) => setLanguage(gameLanguageOf(event.target.value))}
                   >
-                    <option value="en-cs">{strings.admin.languageEnCs}</option>
-                    <option value="uk-ru">{strings.admin.languageUkRu}</option>
+                    {gameLanguagesIn(city).map((option) => (
+                      <option key={option} value={option}>
+                        {LANGUAGE_LABEL[option]}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <p className={HINT}>{strings.admin.languageHint}</p>
@@ -828,19 +836,30 @@ function SubmitButton({ isEdit }: { isEdit: boolean }) {
   );
 }
 
+const LANGUAGE_LABEL: Record<GameLanguage, string> = {
+  "en-cs": strings.admin.languageEnCs,
+  "uk-ru": strings.admin.languageUkRu,
+  "en-th": strings.admin.languageEnTh,
+  en: strings.admin.languageEn,
+};
+
 /**
- * ISO instant → the wall-clock string `datetime-local` expects.
- *
- * Runs in the browser, so `getHours()` and friends are the organizer's own
- * zone — which is the point: the field shows them the time they think in, and
- * the hidden ISO field carries the absolute instant.
+ * THE KICK-OFF IS TYPED IN THE GAME'S OWN CITY'S TIME on Playllu: a founder in
+ * Bangkok setting a Prague game means 19:30 in Prague. Hraj Fotbal keeps the
+ * organizer's own clock, which for Prague organizers is the same one.
  */
-function toLocalInputValue(iso: string): string {
+function toLocalInputValue(iso: string, city: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
+  if (isPlayllu()) return wallClock(date, cityMoney(city).timeZone);
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
     `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
     `T${pad(date.getHours())}:${pad(date.getMinutes())}`
   );
+}
+
+function isoFromInput(value: string, city: string): string {
+  const parsed = value ? (isPlayllu() ? instantAt(value, cityMoney(city).timeZone) : new Date(value)) : null;
+  return parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : "";
 }

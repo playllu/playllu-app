@@ -1,4 +1,4 @@
-import { formatCzk } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { policy } from "@/lib/policy";
 import { renderEmail, type RenderedEmail } from "./layout";
 import {
@@ -18,11 +18,11 @@ export interface NudgeEmailProps extends GameFacts {
 /** "Pay now or lose your spot" — the morning sweep, on a full game. */
 export function nudgeEmail(props: NudgeEmailProps, env: EmailEnv): RenderedEmail {
   const e = env.t.emails;
-  const amount = formatCzk(props.amountDueCzk);
+  const amount = formatMoney(props.amountDueCzk, props.city);
   // The deadline is the post-nudge grace, which is exactly what `mark_nudged`
   // writes into `expires_at` and what the expiry sweep later acts on.
   const values = {
-    when: when(env, props.startsAt),
+    when: when(env, props),
     venue: props.venue,
     hours: policy.expiry.graceHoursAfterNudge,
   };
@@ -45,7 +45,7 @@ export function nudgeEmail(props: NudgeEmailProps, env: EmailEnv): RenderedEmail
 /** "Your spot has gone." — an unpaid reservation the sweep released. */
 export function expiryEmail(props: GameFacts, env: EmailEnv): RenderedEmail {
   const e = env.t.emails;
-  const values = { when: when(env, props.startsAt), venue: props.venue };
+  const values = { when: when(env, props), venue: props.venue };
 
   return renderEmail({
     locale: env.locale,

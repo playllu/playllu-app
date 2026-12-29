@@ -92,10 +92,16 @@ export interface CheckoutSession {
   /** Minor units, as Stripe sends them. Haléře for CZK. */
   amountTotal: number | null;
   currency: string | null;
+  /** The city the form was opened for; null on a form opened before there were cities. */
+  city: string | null;
 }
 
+/** The events that settle a checkout: paid on completion, or later by a delayed method. */
+const SETTLING_EVENTS = new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded"]);
+const PAID_STATUSES = new Set(["paid", "no_payment_required"]);
+
 /**
- * Pulls the four fields the handler needs out of a `checkout.session.completed`
+ * Pulls the fields the handler needs out of a `checkout.session.completed`
  * event, and returns null for anything else.
  *
  * TOTALLY UNTRUSTING. The body arrives from the network; the signature proves
@@ -114,29 +120,27 @@ export function parseCheckoutSession(payload: string): CheckoutSession | null {
 
   if (typeof event !== "object" || event === null) return null;
   const record = event as Record<string, unknown>;
-  if (record.type !== "checkout.session.completed") return null;
+  if (!SETTLING_EVENTS.has(String(record.type))) return null;
 
   const data = record.data as Record<string, unknown> | undefined;
   const object = data?.object as Record<string, unknown> | undefined;
   if (!object || typeof object.id !== "string") return null;
 
+  /*
+   * A COMPLETED SESSION IS NOT ALWAYS A PAID ONE. Card and PromptPay confirm
+   * while the player waits; a delayed method would arrive `unpaid` and settle
+   * later as `async_payment_succeeded`. An absent status is an older payload,
+   * which was always paid.
+   */
+  if (typeof object.payment_status === "string" && !PAID_STATUSES.has(object.payment_status)) return null;
+
+  const metadata = object.metadata as Record<string, unknown> | undefined;
   return {
     id: object.id,
     clientReferenceId:
       typeof object.client_reference_id === "string" ? object.client_reference_id : null,
     amountTotal: typeof object.amount_total === "number" ? object.amount_total : null,
     currency: typeof object.currency === "string" ? object.currency : null,
+    city: typeof metadata?.city === "string" ? metadata.city : null,
   };
-}
-
-/**
- * Minor units to CZK.
- *
- * CZK HAS A HUNDRED HALÉŘŮ and Stripe sends the minor unit, so 150 CZK arrives
- * as 15000. Rounding DOWN is deliberate: a fraction of a koruna that rounded up
- * would let a payment one haléř short read as exact, and the underpayment
- * check is the thing standing between an unpaid party and a seated one.
- */
-export function minorUnitsToCzk(amountTotal: number): number {
-  return Math.floor(amountTotal / 100);
 }

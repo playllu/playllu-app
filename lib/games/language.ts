@@ -19,7 +19,7 @@
  * the backfill agree — there is no state where a pre-migration page and a
  * post-migration page disagree about an old game.
  */
-export const GAME_LANGUAGES = ["en-cs", "uk-ru"] as const;
+export const GAME_LANGUAGES = ["en-cs", "uk-ru", "en", "en-th"] as const;
 
 export type GameLanguage = (typeof GAME_LANGUAGES)[number];
 
@@ -52,4 +52,11 @@ export function gameLanguageOf(value: unknown): GameLanguage {
  */
 export function messagingAppFor(language: GameLanguage): "whatsapp" | "telegram" {
   return language === "uk-ru" ? "telegram" : "whatsapp";
+}
+
+/** The languages a city's games are run in, the usual one first. */
+export function gameLanguagesIn(city: string): readonly GameLanguage[] {
+  if (city === "prague") return ["en-cs", "uk-ru"];
+  if (city === "bangkok") return ["en-th", "en"];
+  return ["en"];
 }

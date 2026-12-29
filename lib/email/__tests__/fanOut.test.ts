@@ -29,6 +29,7 @@ const logs: unknown[][] = [];
 const input = {
   gameId: "game-1",
   venue: "Pražačka",
+  city: "prague",
   startsAt: "2026-07-25T16:00:00.000Z",
   gameUrl: "https://hrajfotbal.com/games",
   accountUrl: "https://hrajfotbal.com/account",

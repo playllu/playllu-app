@@ -23,7 +23,7 @@ import { isOnWaitlist, waitlistPosition } from "@/lib/booking/waitlistConvert";
 import { readResumeIntent } from "@/lib/booking/resume";
 import { runJoinWaitlist } from "./waitlist/actions";
 import { getCurrentPlayer, getSessionUser } from "@/lib/auth/session";
-import { formatCzk, formatGameDateTime } from "@/lib/format";
+import { formatMoney, formatGameDateTime } from "@/lib/format";
 import { gameEndsAt } from "@/lib/games/duration";
 import { gameLanguageOf } from "@/lib/games/language";
 import {
@@ -91,7 +91,7 @@ export async function generateMetadata({ params }: GamePageProps): Promise<Metad
   const locale = await getLocale();
   // In the reader's language, like the description and the preview image: the
   // date was English under a Czech picture (2026-11-17).
-  const title = `${game.venue} — ${formatGameDateTime(game.starts_at, locale)}`;
+  const title = `${game.venue} — ${formatGameDateTime(game.starts_at, locale, game.city)}`;
   // Same ladder the page renders, so the WhatsApp preview and the page it
   // links to never disagree about how urgent the game is.
   const description = `${spotsLeftLabel(
@@ -99,9 +99,7 @@ export async function generateMetadata({ params }: GamePageProps): Promise<Metad
     game.capacity,
     locale,
     t,
-  )} · ${formatCzk(
-    game.price_czk,
-  )}`;
+  )} · ${formatMoney(game.price_czk, game.city)}`;
 
   // Round 41: the short link, once the game has a number.
   const url = `${await siteUrl()}${gamePath(game)}`;
@@ -239,7 +237,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
         })()
       : 0;
 
-  const addGuestsCredit = canAddGuests > 0 ? await getOwnCreditBalance() : 0;
+  const addGuestsCredit = canAddGuests > 0 ? await getOwnCreditBalance(game.city) : 0;
 
   /*
    * CANCELLING GUESTS (round 34, item 4) — the same three gates, read the other
@@ -340,6 +338,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
   const claimBar = (
     <ClaimBar
       gameId={game.id}
+      city={game.city}
       bookingId={ownBooking?.booking.id ?? null}
       /* Policy v2, decided in the query layer off the same `now` as
          `canCancel` — see lib/booking/queries.ts. */
@@ -374,7 +373,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
   const shareButton = (
     <ShareButton
       venue={game.venue}
-      when={formatGameDateTime(game.starts_at, locale)}
+      when={formatGameDateTime(game.starts_at, locale, game.city)}
       url={shareUrl}
       spots={isFull ? null : spotsLeftLabel(bookedCount, game.capacity, locale, t)}
       full={isFull}
@@ -384,10 +383,11 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
     <AddGuestsPanel
       gameId={game.id}
       bookingId={ownBooking.booking.id}
+      city={game.city}
       canAdd={canAddGuests}
       priceCzk={game.price_czk}
       creditCzk={addGuestsCredit}
-      embeddedCheckout={embeddedCheckoutEnabled()}
+      embeddedCheckout={embeddedCheckoutEnabled(game.city)}
     />
   );
   const cancelGuests = ownBooking && cancellableGuests > 0 && (
@@ -429,7 +429,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
           panels={
             <>
               {cancelledNotice}
-              {ownBooking && <YourBookingPanel booking={ownBooking.booking} />}
+              {ownBooking && <YourBookingPanel booking={ownBooking.booking} city={game.city} />}
               {addGuests}
               {cancelGuests}
             </>
@@ -584,7 +584,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
         describe rows the product can no longer create. The panel that survived
         is the one that was always true.
       */}
-      {ownBooking && <YourBookingPanel booking={ownBooking.booking} />}
+      {ownBooking && <YourBookingPanel booking={ownBooking.booking} city={game.city} />}
 
       {/*
         THE QUEUE'S CONTROL MOVED TO THE BAR (§2.4); WHAT STAYS HERE IS THE

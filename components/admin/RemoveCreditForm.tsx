@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { removeCreditAction, type GrantCreditState } from "@/app/admin/players/actions";
-import { formatCzk } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { adminWallet } from "@/lib/admin/credits";
 import { strings } from "@/lib/strings";
 import { chipDanger, chipDangerSolid, chipQuiet, fieldInput, fieldLabel } from "@/components/admin/players/controlStyles";
@@ -35,14 +35,17 @@ const INITIAL: GrantCreditState = { status: "idle" };
  */
 export function RemoveCreditForm({
   playerId,
+  city,
   balanceCzk,
 }: {
   playerId: string;
+  /** Whose wallet: Credits are held per city. */
+  city: string;
   /** Shown so the admin can see what they are taking from. Not a gate. */
   balanceCzk: number;
 }) {
   const [state, formAction] = useActionState(removeCreditAction, INITIAL);
-  const wallet = adminWallet(balanceCzk);
+  const wallet = adminWallet(balanceCzk, city);
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -62,6 +65,7 @@ export function RemoveCreditForm({
   return (
     <form action={formAction} className="w-full space-y-3 rounded-card border border-danger/40 p-4">
       <input type="hidden" name="playerId" value={playerId} />
+      <input type="hidden" name="city" value={city} />
 
       <p className="m-0 text-[10px] uppercase tracking-eyebrow text-muted">
         {/*
@@ -76,7 +80,7 @@ export function RemoveCreditForm({
         )}
         {wallet.remainderCzk !== null && (
           <span className="ml-2 normal-case tracking-normal text-faint">
-            {strings.admin.walletExactCzk.replace("{czk}", formatCzk(wallet.remainderCzk))}
+            {strings.admin.walletExactCzk.replace("{czk}", formatMoney(wallet.remainderCzk, city))}
           </span>
         )}
       </p>
@@ -122,7 +126,7 @@ export function RemoveCreditForm({
           {typeof state.balanceCzk === "number"
             ? strings.admin.removeCreditDone.replace(
                 "{balance}",
-                `${adminWallet(state.balanceCzk).credits} credits`,
+                `${adminWallet(state.balanceCzk, city).credits} credits`,
               )
             : strings.admin.removeCreditDoneBare}
         </p>

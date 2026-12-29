@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { playedElsewhere, type City } from "@/lib/cities/catalog";
+import type { City } from "@/lib/cities/catalog";
 import { cityPhoto } from "@/lib/cities/photos";
 import type { Locale } from "@/lib/i18n/locales";
 import { pluralise } from "@/lib/i18n/plural";
@@ -27,8 +27,6 @@ export function CityCard({
   const photo = cityPhoto(city.slug);
   const name = cityName(t, city);
   const live = city.status === "live";
-  const elsewhere = playedElsewhere(city);
-  const action = live ? t.seeGames : elsewhere ? t.playOn : null;
 
   const body = (
     <>
@@ -37,7 +35,7 @@ export function CityCard({
           src={photo.src}
           alt=""
           fill
-          sizes="(min-width: 768px) 33vw, 100vw"
+          sizes="(min-width: 768px) 50vw, 100vw"
           className="object-cover"
           style={{ objectPosition: photo.position }}
         />
@@ -47,7 +45,7 @@ export function CityCard({
         <Flag code={city.countryCode} className="h-8 w-12" />
         <span className="flex gap-2">
           {suggested && <Badge tone="oat">{t.nearYou}</Badge>}
-          <Badge tone={live || elsewhere ? "accent" : "oat"}>{live || elsewhere ? t.live : t.comingSoon}</Badge>
+          <Badge tone={live ? "accent" : "oat"}>{live ? t.live : t.comingSoon}</Badge>
         </span>
       </span>
       <span className="absolute inset-x-7 bottom-7 flex flex-col gap-2 text-oat">
@@ -61,9 +59,9 @@ export function CityCard({
             </span>
           ))}
         </span>
-        {action && (
+        {live && (
           <span className="inline-flex items-center gap-2 text-[16px] font-extrabold text-volt">
-            {action}
+            {t.seeGames}
             <Arrow className="h-4 w-4" />
           </span>
         )}
@@ -71,19 +69,12 @@ export function CityCard({
     </>
   );
 
-  const shape = "relative block h-[230px] overflow-hidden rounded-[22px] bg-cocoa no-underline md:h-[520px] md:rounded-[28px]";
+  const shape = "relative block h-[230px] overflow-hidden rounded-[22px] bg-cocoa no-underline md:h-[420px] md:rounded-[28px]";
   if (live) {
     return (
       <Link href={`/${city.slug}`} data-testid={`city-${city.slug}`} className={shape}>
         {body}
       </Link>
-    );
-  }
-  if (elsewhere) {
-    return (
-      <a href={elsewhere} data-testid={`city-${city.slug}`} className={shape}>
-        {body}
-      </a>
     );
   }
   return (

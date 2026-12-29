@@ -2,14 +2,13 @@ import { BuyPassButton } from "@/components/pass/BuyPassButton";
 import { stripePassUrl } from "@/lib/payments/stripeLinks";
 import { embeddedCheckoutEnabled } from "@/lib/payments/embeddedCheckout";
 import { isPlayllu } from "@/lib/brand";
-import { formatCzk } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { fillTemplate } from "@/lib/i18n/template";
 import { getPlaylluWords } from "@/lib/playllu/server";
-import { MOST_POPULAR_GAMES, PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/queries";
+import { creditPrice } from "@/lib/cities/money";
 import type { PassTier } from "@/lib/pass/queries";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 import { creditsLabel } from "@/lib/pass/credits";
-import { policy } from "@/lib/policy";
 
 /**
  * One tier, with its per-game price, its saving, and ITS EXPIRY STATED LOUDLY.
@@ -34,9 +33,12 @@ import { policy } from "@/lib/policy";
  */
 export async function PassTierCard({
   tier,
+  mostPopular,
   signedIn,
 }: {
   tier: PassTier;
+  /** The one pass of the page that is tagged; see `mostPopularGames`. */
+  mostPopular: boolean;
   signedIn: boolean;
 }) {
   const t = await getStrings();
@@ -55,7 +57,7 @@ export async function PassTierCard({
    * `danger` beside the price, because a discount nobody can see the original
    * of is not a discount, it is just a price.
    */
-  const anchorCzk = tier.games * PASS_REFERENCE_PRICE_CZK;
+  const anchorCzk = tier.games * creditPrice(tier.city);
 
   /*
    * COMPUTED, NEVER TABULATED. A hardcoded percent list drifts the first time
@@ -78,24 +80,23 @@ export async function PassTierCard({
     maximumFractionDigits: 0,
   }).format(((anchorCzk - tier.priceCzk) / anchorCzk) * 100);
 
-  /** Ruled onto the 12-credit tier. */
-  const mostPopular = tier.games === MOST_POPULAR_GAMES;
+  // Through the embedded form at the city's own Stripe account; Prague also has
+  // the older Payment Links, one per tier.
+  const sellable =
+    embeddedCheckoutEnabled(tier.city) || (tier.city === "prague" && stripePassUrl(tier.games) !== null);
 
   /*
-   * SIXTY DAYS, EVERY TIER (round 40, Obchodní podmínky 5.4). ~~Derived from
-   * `pass_tiers.expires_months` and rounded to 30-day months~~ — the database
-   * now adds `credit_validity_days()` DAYS to every top-up, so the tile states
-   * the policy value and the two agree to the day. The column is no longer
-   * read by anything that writes.
+   * THE PASS'S OWN DAYS: sixty for every Prague tier (Obchodní podmínky 5.4),
+   * thirty to ninety in Bangkok. `confirm_topup` sets the same date in SQL.
    */
   const expiry = t.pass.tierExpiresDays.replace(
     "{days}",
-    String(policy.credits.validityDays),
+    String(tier.validityDays),
   );
 
   if (isPlayllu()) {
     const words = await getPlaylluWords();
-    const [, amount, unit] = t.pass.tierPerGame.replace("{amount}", formatCzk(tier.perGameCzk)).match(/^([\d\s.,]*)(.*)$/)!;
+    const [, amount, unit] = t.pass.tierPerGame.replace("{amount}", formatMoney(tier.perGameCzk, tier.city)).match(/^([\d\s.,]*)(.*)$/)!;
     return (
       <article
         data-testid="pass-tier"
@@ -125,10 +126,10 @@ export async function PassTierCard({
         </p>
         <p className="mb-0 mt-3 flex flex-wrap items-baseline gap-x-3">
           <span data-testid="pass-tier-price" className="text-[19px] font-extrabold text-oat">
-            {formatCzk(tier.priceCzk)}
+            {formatMoney(tier.priceCzk, tier.city)}
           </span>
           <span data-testid="pass-tier-anchor" className="text-body text-sand line-through">
-            {formatCzk(anchorCzk)}
+            {formatMoney(anchorCzk, tier.city)}
           </span>
         </p>
         <p data-testid="pass-tier-expiry" className="mb-5 mt-2 text-small text-sand">
@@ -136,10 +137,11 @@ export async function PassTierCard({
         </p>
         <div className="mt-auto">
           <BuyPassButton
+            city={tier.city}
             games={tier.games}
             label={fillTemplate(words.buy, { credits: heading })}
             signedIn={signedIn}
-            configured={embeddedCheckoutEnabled() || stripePassUrl(tier.games) !== null}
+            configured={sellable}
             variant={mostPopular ? "pill" : "pill-quiet"}
           />
         </div>
@@ -183,14 +185,14 @@ export async function PassTierCard({
         data-testid="pass-tier-per-game"
         className="mt-2 mb-0 font-display text-[34px] leading-none text-volt"
       >
-        {t.pass.tierPerGame.replace("{amount}", formatCzk(tier.perGameCzk))}
+        {t.pass.tierPerGame.replace("{amount}", formatMoney(tier.perGameCzk, tier.city))}
       </p>
 
       {/* Then the pass price, with the anchor struck beside it at the same
           size, and the discount quiet after both. */}
       <p className="mt-3 mb-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span data-testid="pass-tier-price" className="text-body-lg font-bold text-bone">
-          {formatCzk(tier.priceCzk)}
+          {formatMoney(tier.priceCzk, tier.city)}
         </span>
         {/*
           THE STRUCK ANCHOR GOES `muted`, NOT `danger`.
@@ -210,7 +212,7 @@ export async function PassTierCard({
           data-testid="pass-tier-anchor"
           className="text-body-lg text-muted line-through"
         >
-          {formatCzk(anchorCzk)}
+          {formatMoney(anchorCzk, tier.city)}
         </span>
         <span data-testid="pass-tier-discount" className="text-small text-muted">
           {`\u2212${discountPercent}\u202f%`}
@@ -235,13 +237,14 @@ export async function PassTierCard({
           price it would be sold at.
         */}
         <BuyPassButton
+          city={tier.city}
           games={tier.games}
           label={t.pass.tierPurchase}
           signedIn={signedIn}
           // Sellable through EITHER rail: the embedded form prices the tier
           // from `pass_tiers`, so it needs no per-tier link (round 25, item 2).
           configured={
-            embeddedCheckoutEnabled() || stripePassUrl(tier.games) !== null
+            sellable
           }
           variant="quiet"
         />

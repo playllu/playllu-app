@@ -12,7 +12,7 @@ import { buildCapiEvent, capiConfig, sendCapiEvent, type CapiEventName } from "@
  * Component); the send itself runs in `after()`, once the page has been
  * delivered, so it can neither slow nor break the page.
  */
-export async function queueCapiEvent(input: { name: CapiEventName; eventId: string; playerId: string; path: string; value?: number }): Promise<void> {
+export async function queueCapiEvent(input: { name: CapiEventName; eventId: string; playerId: string; path: string; value?: number; city?: string }): Promise<void> {
   const config = capiConfig();
   if (!config) return;
   const jar = await cookies();
@@ -28,6 +28,7 @@ export async function queueCapiEvent(input: { name: CapiEventName; eventId: stri
     fbp: jar.get("_fbp")?.value ?? null,
     fbc: jar.get("_fbc")?.value ?? null,
     value: input.value,
+    city: input.city,
     atSeconds: Math.floor(Date.now() / 1000),
   });
   after(() => sendCapiEvent(config, event));

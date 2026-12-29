@@ -37,7 +37,7 @@ export function DashboardGameRow({ row }: { row: Row }) {
         <div className="min-w-0">
           <div className="truncate text-body font-semibold text-white">{row.venue}</div>
           <div className="truncate text-small text-muted">
-            {[formatGameDateTime(row.startsAt), row.format, row.organizer]
+            {[formatGameDateTime(row.startsAt, undefined, row.city), row.format, row.organizer]
               .filter(Boolean)
               .join(" · ")}
           </div>

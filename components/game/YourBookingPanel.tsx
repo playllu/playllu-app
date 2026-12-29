@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { bookingBadge, type BadgeTone } from "@/lib/booking/badges";
-import { formatCzk } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { getStrings } from "@/lib/i18n/server";
 import { shouldRenderQr } from "@/lib/payments/spd";
 import type { Database } from "@/lib/types/database";
@@ -32,7 +32,7 @@ const TONE_CLASS: Record<BadgeTone, string> = {
  * `canCancel` prop went with it rather than being left accepted-and-ignored: a
  * component that still takes it is a component someone will pass it to.
  */
-export async function YourBookingPanel({ booking }: { booking: BookingRow }) {
+export async function YourBookingPanel({ booking, city }: { booking: BookingRow; city: string }) {
   const t = await getStrings();
   const badge = bookingBadge(booking.status, booking.payment_method, t);
   const amountDue = booking.price_czk - booking.credit_applied_czk;
@@ -68,7 +68,7 @@ export async function YourBookingPanel({ booking }: { booking: BookingRow }) {
       </p>
 
       {booking.status === "reserved" && amountDue > 0 && (
-        <p className="mt-1 text-[13px] text-muted">{formatCzk(amountDue)}</p>
+        <p className="mt-1 text-[13px] text-muted">{formatMoney(amountDue, city)}</p>
       )}
 
       {/*

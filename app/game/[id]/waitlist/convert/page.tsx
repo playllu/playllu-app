@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { WaitlistStatus } from "@/components/game/WaitlistStatus";
 import { requireCurrentPlayer } from "@/lib/auth/session";
-import { formatCzk, formatGameDateTime } from "@/lib/format";
+import { formatMoney, formatGameDateTime } from "@/lib/format";
 import { getGameById } from "@/lib/games/queries";
 import { isOnWaitlist } from "@/lib/booking/waitlistConvert";
 import { getStrings } from "@/lib/i18n/server";
@@ -62,10 +62,10 @@ export default async function WaitlistConvertPage({
 
       <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-2">
         <span className="text-[13px] tracking-[1px] text-volt">
-          {formatGameDateTime(game.starts_at)}
+          {formatGameDateTime(game.starts_at, undefined, game.city)}
         </span>
         <span className="text-[13px] text-muted">
-          {formatCzk(game.price_czk)}
+          {formatMoney(game.price_czk, game.city)}
         </span>
       </div>
 

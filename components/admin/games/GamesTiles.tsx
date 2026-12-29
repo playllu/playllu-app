@@ -3,7 +3,7 @@ import { Tile, TileRow } from "@/components/admin/games/Tile";
 import type { GamesSummary } from "@/lib/admin/games/summary";
 import type { GameTab } from "@/lib/admin/games/tabs";
 import { formatSeats } from "@/lib/admin/seatBar";
-import { formatCzk } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
 import { strings } from "@/lib/strings";
 
 const hub = strings.admin.gamesHub;
@@ -54,8 +54,8 @@ export function GamesTiles({ tab, summary }: { tab: GameTab; summary: GamesSumma
         <>
           <Tile
             label={hub.tileRevenue}
-            value={formatCzk(money.revenueCzk)}
-            detail={hub.tilePitchCosts.replace("{cost}", formatCzk(money.pitchCostCzk))}
+            value={formatAdminMoney(money.revenueCzk)}
+            detail={hub.tilePitchCosts.replace("{cost}", formatAdminMoney(money.pitchCostCzk))}
             testId="games-tile-revenue"
           />
           <Tile

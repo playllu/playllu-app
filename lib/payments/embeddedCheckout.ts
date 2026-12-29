@@ -1,5 +1,8 @@
 import Stripe from "stripe";
+import { cityMoney } from "@/lib/cities/money";
 import type { Locale } from "@/lib/i18n/locales";
+import { stripeAccount } from "@/lib/payments/stripeAccount";
+import { toMinorUnits } from "@/lib/payments/minorUnits";
 import { CHECKOUT_TERMS_CONSENT, isTermsUrlMissing } from "@/lib/payments/termsConsent";
 
 /**
@@ -36,11 +39,8 @@ import { CHECKOUT_TERMS_CONSENT, isTermsUrlMissing } from "@/lib/payments/termsC
  */
 
 /** Both halves, because one without the other is a broken checkout. */
-export function embeddedCheckoutEnabled(): boolean {
-  return Boolean(
-    process.env.STRIPE_SECRET_KEY?.trim() &&
-      process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim(),
-  );
+export function embeddedCheckoutEnabled(city: string): boolean {
+  return stripeAccount(city) !== null;
 }
 
 /**
@@ -51,10 +51,10 @@ export function embeddedCheckoutEnabled(): boolean {
  * until the owner sets it, including the build — and a missing payment
  * configuration must degrade, never crash.
  */
-export function stripeClient(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!key) return null;
-  return new Stripe(key, {
+export function stripeClient(city: string): Stripe | null {
+  const account = stripeAccount(city);
+  if (!account) return null;
+  return new Stripe(account.secretKey, {
     // Pinned, so a Stripe-side default bump cannot change the shape of a
     // session under a deployed build.
     apiVersion: "2026-08-26.dahlia",
@@ -105,6 +105,14 @@ export const CHECKOUT_UI_MODE = "embedded_page";
 export const CHECKOUT_PAYMENT_METHOD_TYPES = ["card"] as const;
 
 /**
+ * Bangkok adds PromptPay, the bank-app QR most people in Thailand pay with. It
+ * settles while the player waits, in baht only, from a Thai account only.
+ */
+export function paymentMethodTypes(currency: string): Stripe.Checkout.SessionCreateParams.PaymentMethodType[] {
+  return currency === "THB" ? [...CHECKOUT_PAYMENT_METHOD_TYPES, "promptpay"] : [...CHECKOUT_PAYMENT_METHOD_TYPES];
+}
+
+/**
  * LINK IS OFF AS A WALLET, NOT ONLY AS A METHOD (round 36, item 1).
  *
  * THE GAP THIS CLOSES. The comment above has said since round 28 that Link is
@@ -122,20 +130,17 @@ export const CHECKOUT_PAYMENT_METHOD_TYPES = ["card"] as const;
  */
 export const CHECKOUT_LINK_DISPLAY = "never" as const;
 
-/** CZK has a hundred haléřů and Stripe counts in the minor unit. */
-export function czkToMinorUnits(amountCzk: number): number {
-  return Math.round(amountCzk * 100);
-}
-
 export interface CheckoutLine {
   /** What the buyer sees on the Stripe form. */
   name: string;
   description?: string;
-  /** The WHOLE amount, already multiplied out. Never a unit price × quantity. */
+  /** The WHOLE amount in the city's currency. Never a unit price × quantity. */
   amountCzk: number;
 }
 
 export interface EmbeddedSessionInput {
+  /** Where the game or pass is. It decides the currency AND the account, together. */
+  city: string;
   line: CheckoutLine;
   /**
    * For a PASS, the top-up id the webhook dispatches on. For a GAME under
@@ -204,8 +209,9 @@ const STRIPE_LOCALE: Record<Locale, Stripe.Checkout.SessionCreateParams.Locale> 
 export async function createEmbeddedSession(
   input: EmbeddedSessionInput,
 ): Promise<{ clientSecret: string; sessionId: string; termsInStripe: boolean } | null> {
-  const stripe = stripeClient();
+  const stripe = stripeClient(input.city);
   if (!stripe) return null;
+  const { currency } = cityMoney(input.city);
 
   const params: Stripe.Checkout.SessionCreateParams = {
     /*
@@ -241,7 +247,7 @@ export async function createEmbeddedSession(
      * creates without a deploy. The list is in the code so the answer cannot
      * change underneath us.
      */
-    payment_method_types: [...CHECKOUT_PAYMENT_METHOD_TYPES],
+    payment_method_types: paymentMethodTypes(currency),
     /*
      * THE ONLY WALLET KNOB A CHECKOUT SESSION HAS, and round 36 item 1 is the
      * reason it is worth saying so here.
@@ -284,6 +290,8 @@ export async function createEmbeddedSession(
     custom_text: { submit: { message: input.legal.summary } },
     metadata: {
       kind: input.kind,
+      // The webhook of another city's account refuses it.
+      city: input.city,
       reference: input.reference,
       // What the webhook needs to RECORD the tick (Texty 2.4, round 40).
       consent_locale: input.legal.locale,
@@ -298,8 +306,8 @@ export async function createEmbeddedSession(
       {
         quantity: 1,
         price_data: {
-          currency: "czk",
-          unit_amount: czkToMinorUnits(input.line.amountCzk),
+          currency: currency.toLowerCase(),
+          unit_amount: toMinorUnits(input.line.amountCzk, currency),
           product_data: {
             name: input.line.name,
             ...(input.line.description ? { description: input.line.description } : {}),

@@ -801,6 +801,10 @@ export const strings = {
       parking: "Parking",
       wifi: "WiFi",
       first_aid: "First aid",
+      organizer: "Organiser",
+      snacks: "Snacks",
+      changing_rooms: "Changing rooms",
+      towel_rental: "Towel rental",
     },
 
     practicalTitle: "Game information",
@@ -1812,6 +1816,8 @@ export const strings = {
     languageLabel: "Language on the pitch",
     languageEnCs: "English / Czech",
     languageUkRu: "Ukrainian / Russian",
+    languageEnTh: "English / Thai",
+    languageEn: "English",
     languageHint: "Shows as a flag pair on the game card, and picks which messaging app the organizer contact offers.",
     surfaceRequired: "Pick the surface — it shows on the game's card.",
     /* Indoor or outdoor (2026-11-16), beside the surface. */

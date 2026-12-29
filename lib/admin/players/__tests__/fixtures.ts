@@ -20,6 +20,7 @@ export function aPlayer(overrides: Partial<DirectoryPlayer> = {}): DirectoryPlay
     country: null,
     skillLevel: null,
     marketingOptIn: false,
+    city: "prague",
     balanceCzk: 0,
     bookingCount: 0,
     gamesPlayed: 0,

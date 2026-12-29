@@ -5,7 +5,8 @@ import { SeatBar, SeatLegend } from "@/components/admin/ui/SeatBar";
 import { countLabel } from "@/lib/admin/money/countLabel";
 import type { ProfitRow, ProfitTotals } from "@/lib/admin/money/profitPerGame";
 import { formatSeats, type SeatBarInput } from "@/lib/admin/seatBar";
-import { formatCzk, formatDate } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
+import { formatDate } from "@/lib/format";
 import { strings } from "@/lib/strings";
 
 /**
@@ -76,11 +77,11 @@ function GameRow({ row }: { row: ProfitRow }) {
       </td>
       <td role="cell" className={`order-4 ${NUMBER_CELL} text-bone`}>
         <StackLabel>{copy.colRevenue}</StackLabel>
-        {formatCzk(economics.revenueCzk)}
+        {formatAdminMoney(economics.revenueCzk)}
       </td>
       <td role="cell" className={`order-5 ${NUMBER_CELL} text-bone`}>
         <StackLabel>{copy.colPitch}</StackLabel>
-        {economics.pitchCostCzk === null ? DASH : formatCzk(economics.pitchCostCzk)}
+        {economics.pitchCostCzk === null ? DASH : formatAdminMoney(economics.pitchCostCzk)}
       </td>
       <td
         role="cell"
@@ -119,8 +120,8 @@ export function ProfitPerGamePanel({
       ) : (
         <>
           <dl data-testid="money-profit-totals" className="m-0 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Total label={copy.totalRevenue}>{formatCzk(totals.revenueCzk)}</Total>
-            <Total label={copy.totalPitch}>{formatCzk(totals.pitchCostCzk)}</Total>
+            <Total label={copy.totalRevenue}>{formatAdminMoney(totals.revenueCzk)}</Total>
+            <Total label={copy.totalPitch}>{formatAdminMoney(totals.pitchCostCzk)}</Total>
             <Total label={copy.totalProfit}>
               <SignedCzk amount={totals.profitCzk} testId="money-total-profit" />
             </Total>

@@ -9,6 +9,7 @@ import { partitionVenues } from "@/lib/venues/archive";
 import { appCapabilities } from "@/lib/db/capabilities";
 import { venuePhotoUrl } from "@/lib/storage/avatar";
 import { venuePhotoVersion } from "@/lib/storage/photoVersions";
+import { adminCity } from "@/lib/admin/city";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { countGamesByVenue, listVenues } from "@/lib/admin/queries";
 import { getPitchSeason, getVenuePitchCosts } from "@/lib/admin/economics";
@@ -99,7 +100,7 @@ export default async function AdminVenuesPage() {
         testId="venue-create-section"
         className={pitch ? "mt-4" : "mt-6"}
       >
-        <VenueForm canSetAddress={capabilities.venueAddress} />
+        <VenueForm city={await adminCity()} canSetAddress={capabilities.venueAddress} />
       </Panel>
 
       {venues.length === 0 ? (
