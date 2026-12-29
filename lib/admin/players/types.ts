@@ -25,6 +25,8 @@ export interface DirectoryPlayer {
   createdAt: string;
   country: string | null;
   skillLevel: SkillLevel | null;
+  /** Asked where volleyball is played; null for everyone else. */
+  gender: string | null;
   marketingOptIn: boolean;
   /** The city the admin is looking at: `balanceCzk` is the wallet there. */
   city: string;

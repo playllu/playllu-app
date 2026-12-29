@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { setEmailLocaleAction, type EmailLocaleActionState } from "@/app/account/actions";
+import { Select } from "@/components/form/Select";
 import { useStrings } from "@/components/LocaleProvider";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/locales";
 
@@ -25,21 +26,18 @@ export function EmailLanguagePreference({ current }: { current: Locale }) {
         <label htmlFor="email-locale" className="text-body text-bone">
           {t.auth.emailLocaleLabel}
         </label>
-        <select
+        <Select
+          key={current}
           id="email-locale"
           name="email_locale"
-          data-testid="email-locale-select"
+          testId="email-locale-select"
+          label={t.auth.emailLocaleLabel}
+          options={LOCALES.map((locale) => ({ value: locale, label: LOCALE_LABELS[locale].full }))}
           defaultValue={current}
           disabled={pending}
-          onChange={(event) => event.currentTarget.form?.requestSubmit()}
+          submitOnChange
           className="field"
-        >
-          {LOCALES.map((locale) => (
-            <option key={locale} value={locale}>
-              {LOCALE_LABELS[locale].full}
-            </option>
-          ))}
-        </select>
+        />
         <span className="text-small text-muted">{t.auth.emailLocaleHint}</span>
       </form>
 

@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n/locales";
+import type { Gender } from "@/lib/cities/signUp";
 import type { PluralForms } from "@/lib/i18n/plural";
 
 /**
@@ -30,9 +31,6 @@ export interface PlaylluWords {
   footerPlay: string;
   footerCompany: string;
   footerBrands: string;
-  allFormats: string;
-  formatLabel: string;
-  noneInFormat: string;
   live: string;
   playingUntil: string;
   viewGame: string;
@@ -74,6 +72,31 @@ export interface PlaylluWords {
   /** `{credits}` is "5 credits", in the reader's language. */
   buy: string;
   signupPoints: readonly [string, string, string];
+  /** Where you play: asked at sign-up, changed on the account page. */
+  signup: {
+    city: string;
+    cityHint: string;
+    cityRequired: string;
+    sport: string;
+    sportHint: string;
+    sportRequired: string;
+    gender: string;
+    genderHint: string;
+    genderRequired: string;
+    genders: Record<Gender, string>;
+    /** The wait for the confirmation email. */
+    inbox: {
+      confirm: string;
+      nothing: string;
+      again: string;
+      sentAgain: string;
+      wait: string;
+      failed: string;
+      otherEmail: string;
+    };
+  };
+  exploreCities: string;
+  onlyMyCity: string;
   blog: {
     eyebrow: string;
     teaser: string;
@@ -102,7 +125,7 @@ interface PartnerDialog {
 }
 
 const en: PlaylluWords = {
-  nav: { how: "How it works", find: "Find a game", blog: "Blog", faq: "FAQ", partner: "Partner with us" },
+  nav: { how: "How it works", find: "Find a game", blog: "Blog", faq: "FAQs", partner: "Partner with us" },
   gamesThisWeek: { one: "{n} game this week", few: "{n} games this week", many: "{n} games this week" },
   statsPoints: [
     "Stats updated after every game",
@@ -143,9 +166,6 @@ const en: PlaylluWords = {
   footerPlay: "Play",
   footerCompany: "Company",
   footerBrands: "Brand partnerships",
-  allFormats: "All formats",
-  formatLabel: "Format",
-  noneInFormat: "No games in this format right now. Try another one.",
   live: "Live",
   playingUntil: "Playing now · until {time}",
   viewGame: "View game",
@@ -182,6 +202,29 @@ const en: PlaylluWords = {
   save: "Save {n}%",
   buy: "Buy {credits}",
   signupPoints: ["Book and pay in one tap", "Join waitlists for full games", "Your games and credits in one place"],
+  signup: {
+    city: "Which city do you want to play in?",
+    cityHint: "You see this city’s games first. You can change it any time in your profile.",
+    cityRequired: "Choose the city you want to play in.",
+    sport: "What do you play?",
+    sportHint: "Pick one or more.",
+    sportRequired: "Pick at least one sport.",
+    gender: "Gender",
+    genderHint: "It helps us balance the teams. Other players don’t see it.",
+    genderRequired: "Choose one, or “Prefer not to say”.",
+    genders: { female: "Woman", male: "Man", other: "Other", undisclosed: "Prefer not to say" },
+    inbox: {
+      confirm: "Confirm",
+      nothing: "Nothing after two minutes? Check spam, then send it again.",
+      again: "Send the email again",
+      sentAgain: "Sent again. It can take a minute.",
+      wait: "We sent one less than a minute ago. Give it a moment.",
+      failed: "We could not send the confirmation email just now. Try again in a few minutes, or sign up with Google.",
+      otherEmail: "Use another email",
+    },
+  },
+  exploreCities: "Explore other cities",
+  onlyMyCity: "Show only my city",
   blog: {
     eyebrow: "The Playllu blog",
     teaser: "From the blog",
@@ -244,9 +287,6 @@ const cs: PlaylluWords = {
   footerPlay: "Hraj",
   footerCompany: "Společnost",
   footerBrands: "Partnerství pro značky",
-  allFormats: "Všechny formáty",
-  formatLabel: "Formát",
-  noneInFormat: "V tomto formátu teď žádný zápas není. Zkus jiný.",
   live: "Živě",
   playingUntil: "Právě se hraje · do {time}",
   viewGame: "Zobrazit zápas",
@@ -283,6 +323,29 @@ const cs: PlaylluWords = {
   save: "Ušetříš {n} %",
   buy: "Koupit {credits}",
   signupPoints: ["Rezervuj a zaplať jedním klepnutím", "Čekací listina, když je plno", "Tvoje zápasy a kredity na jednom místě"],
+  signup: {
+    city: "Ve kterém městě chceš hrát?",
+    cityHint: "Zápasy z tohoto města uvidíš jako první. Změnit ho můžeš kdykoli v profilu.",
+    cityRequired: "Vyber město, kde chceš hrát.",
+    sport: "Co hraješ?",
+    sportHint: "Vyber jeden nebo víc sportů.",
+    sportRequired: "Vyber aspoň jeden sport.",
+    gender: "Pohlaví",
+    genderHint: "Pomáhá nám vyrovnat týmy. Ostatní hráči ho nevidí.",
+    genderRequired: "Vyber jednu možnost, třeba „Nechci uvádět“.",
+    genders: { female: "Žena", male: "Muž", other: "Jiné", undisclosed: "Nechci uvádět" },
+    inbox: {
+      confirm: "Potvrdit",
+      nothing: "Ani po dvou minutách nic? Zkontroluj spam a nech si ho poslat znovu.",
+      again: "Poslat e-mail znovu",
+      sentAgain: "Posláno znovu. Může to trvat minutu.",
+      wait: "Poslali jsme ho před chvilkou. Dej mu ještě minutu.",
+      failed: "Potvrzovací e-mail se teď nepodařilo odeslat. Zkus to za pár minut, nebo se zaregistruj přes Google.",
+      otherEmail: "Použít jiný e-mail",
+    },
+  },
+  exploreCities: "Prohlédnout další města",
+  onlyMyCity: "Zobrazit jen moje město",
   blog: {
     eyebrow: "Blog Playllu",
     teaser: "Z blogu",
@@ -345,9 +408,6 @@ const ru: PlaylluWords = {
   footerPlay: "Играть",
   footerCompany: "Компания",
   footerBrands: "Партнёрство для брендов",
-  allFormats: "Все форматы",
-  formatLabel: "Формат",
-  noneInFormat: "В этом формате сейчас нет игр. Попробуй другой.",
   live: "Идёт игра",
   playingUntil: "Сейчас играют · до {time}",
   viewGame: "Открыть игру",
@@ -384,6 +444,29 @@ const ru: PlaylluWords = {
   save: "−{n} %",
   buy: "Купить {credits}",
   signupPoints: ["Запись и оплата в одно касание", "Лист ожидания, если мест нет", "Твои игры и кредиты в одном месте"],
+  signup: {
+    city: "В каком городе ты хочешь играть?",
+    cityHint: "Игры этого города ты увидишь первыми. Изменить его можно в профиле в любое время.",
+    cityRequired: "Выбери город, где хочешь играть.",
+    sport: "Во что ты играешь?",
+    sportHint: "Выбери один или несколько видов спорта.",
+    sportRequired: "Выбери хотя бы один вид спорта.",
+    gender: "Пол",
+    genderHint: "Помогает нам уравнять команды. Другие игроки его не видят.",
+    genderRequired: "Выбери вариант, например «Не хочу указывать».",
+    genders: { female: "Женский", male: "Мужской", other: "Другой", undisclosed: "Не хочу указывать" },
+    inbox: {
+      confirm: "Подтвердить",
+      nothing: "Прошло две минуты, а письма нет? Проверь спам и отправь ещё раз.",
+      again: "Отправить письмо ещё раз",
+      sentAgain: "Отправили ещё раз. Это может занять минуту.",
+      wait: "Мы отправили письмо меньше минуты назад. Подожди немного.",
+      failed: "Сейчас не получилось отправить письмо. Попробуй через несколько минут или зарегистрируйся через Google.",
+      otherEmail: "Указать другую почту",
+    },
+  },
+  exploreCities: "Посмотреть другие города",
+  onlyMyCity: "Показать только мой город",
   blog: {
     eyebrow: "Блог Playllu",
     teaser: "Из блога",
@@ -446,9 +529,6 @@ const uk: PlaylluWords = {
   footerPlay: "Грати",
   footerCompany: "Компанія",
   footerBrands: "Партнерство для брендів",
-  allFormats: "Усі формати",
-  formatLabel: "Формат",
-  noneInFormat: "У цьому форматі зараз немає ігор. Спробуй інший.",
   live: "Йде гра",
   playingUntil: "Зараз грають · до {time}",
   viewGame: "Відкрити гру",
@@ -485,6 +565,29 @@ const uk: PlaylluWords = {
   save: "−{n} %",
   buy: "Купити {credits}",
   signupPoints: ["Запис і оплата в один дотик", "Список очікування, якщо місць немає", "Твої ігри та кредити в одному місці"],
+  signup: {
+    city: "У якому місті ти хочеш грати?",
+    cityHint: "Ігри цього міста ти побачиш першими. Змінити його можна у профілі будь-коли.",
+    cityRequired: "Обери місто, де хочеш грати.",
+    sport: "У що ти граєш?",
+    sportHint: "Обери один або кілька видів спорту.",
+    sportRequired: "Обери хоча б один вид спорту.",
+    gender: "Стать",
+    genderHint: "Допомагає нам зрівняти команди. Інші гравці її не бачать.",
+    genderRequired: "Обери варіант, наприклад «Не хочу вказувати».",
+    genders: { female: "Жіноча", male: "Чоловіча", other: "Інша", undisclosed: "Не хочу вказувати" },
+    inbox: {
+      confirm: "Підтвердити",
+      nothing: "Минуло дві хвилини, а листа немає? Перевір спам і надішли ще раз.",
+      again: "Надіслати лист ще раз",
+      sentAgain: "Надіслали ще раз. Це може зайняти хвилину.",
+      wait: "Ми надіслали лист менше хвилини тому. Зачекай трохи.",
+      failed: "Зараз не вдалося надіслати лист. Спробуй за кілька хвилин або зареєструйся через Google.",
+      otherEmail: "Вказати іншу пошту",
+    },
+  },
+  exploreCities: "Переглянути інші міста",
+  onlyMyCity: "Показати лише моє місто",
   blog: {
     eyebrow: "Блог Playllu",
     teaser: "З блогу",

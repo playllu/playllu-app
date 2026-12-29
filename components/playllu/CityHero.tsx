@@ -25,7 +25,7 @@ export async function CityHero({ city, t }: { city: City; t: PlaylluStrings }) {
       )}
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-ground via-ground/30 to-ground/60" />
       <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-shell flex-col items-start gap-3 px-gutter pb-6">
-        <BackLink href="/cities#cities">{t.allCities}</BackLink>
+        <BackLink href="/cities?all=1#cities">{t.allCities}</BackLink>
         <p className="m-0 flex items-center gap-2.5 text-[16px] font-bold text-oat">
           <Flag code={city.countryCode} className="h-9 w-[54px]" />
           {new Intl.DisplayNames(locale, { type: "region" }).of(city.countryCode)}

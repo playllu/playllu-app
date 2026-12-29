@@ -8,7 +8,7 @@ import { BadgeGrid } from "@/components/account/BadgeGrid";
 import { CreditBalance } from "@/components/CreditBalance";
 import { CreditBatches } from "@/components/account/CreditBatches";
 import { PlayerHistory } from "@/components/account/PlayerHistory";
-import { ProfileDetails } from "@/components/account/ProfileDetails";
+import { ProfileDetails, type ProfileDetailsProps } from "@/components/account/ProfileDetails";
 import { MarketingPreference } from "@/components/account/MarketingPreference";
 import { EmailLanguagePreference } from "@/components/account/EmailLanguagePreference";
 import { DEFAULT_EMAIL_LOCALE, localeFromMetadata } from "@/lib/email/recipientLocale";
@@ -39,7 +39,8 @@ import { findCity } from "@/lib/cities/catalog";
 import { listCities } from "@/lib/cities/server";
 import { fillTemplate } from "@/lib/i18n/template";
 import { getPlaylluStrings } from "@/lib/playllu/server";
-import { cityName } from "@/lib/playllu/strings";
+import { cityName, cityWords } from "@/lib/playllu/strings";
+import type { Database } from "@/lib/types/database";
 import { playerBadges } from "@/lib/profile/badges";
 import { profileStats } from "@/lib/profile/stats";
 import { playersMetFor } from "@/lib/profile/playersMet";
@@ -343,6 +344,7 @@ export default async function AccountPage({
               countries={countryOptions(locale)}
               phoneCountries={phoneCountryOptions(countryOptions(locale))}
               phoneParts={splitPhone(player.phone, DEFAULT_PHONE_COUNTRY)}
+              plays={await whereTheyPlay(player)}
             />
           </div>
 
@@ -485,6 +487,15 @@ export default async function AccountPage({
       <ToastFromQuery query={query} />
     </main>
   );
+}
+
+/** For the details block: the player's city and what they said about playing there. */
+async function whereTheyPlay(
+  player: Database["public"]["Tables"]["players"]["Row"],
+): Promise<ProfileDetailsProps["plays"]> {
+  const city = isPlayllu() ? findCity(await listCities(), player.home_city) : null;
+  if (!city) return null;
+  return { city, t: cityWords(await getPlaylluStrings()), sports: player.sports ?? [], gender: player.gender ?? null };
 }
 
 /**

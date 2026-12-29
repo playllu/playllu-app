@@ -23,6 +23,10 @@
  */
 export interface SubmittedValues {
   email: string;
+  /** Playllu's questions; empty on Hraj Fotbal. */
+  city: string;
+  sports: string[];
+  gender: string;
   nickname: string;
   country: string;
   skill: string;
@@ -48,6 +52,9 @@ function text(formData: FormData, name: string): string {
 export function submittedValues(formData: FormData): SubmittedValues {
   return {
     email: text(formData, "email"),
+    city: text(formData, "city"),
+    sports: formData.getAll("sports").map(String),
+    gender: text(formData, "gender"),
     nickname: text(formData, "nickname"),
     country: text(formData, "country"),
     skill: text(formData, "skill"),

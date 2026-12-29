@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { setHomeCityAction, type HomeCityState } from "@/app/cities/actions";
+import { Dropdown, type DropdownOption } from "@/components/form/Dropdown";
 import { useStrings } from "@/components/LocaleProvider";
 
 const INITIAL: HomeCityState = { status: "idle" };
@@ -15,7 +16,7 @@ export function HomeCityPreference({
   choose,
 }: {
   current: string | null;
-  cities: ReadonlyArray<{ slug: string; name: string }>;
+  cities: readonly DropdownOption[];
   label: string;
   hint: string;
   choose: string;
@@ -29,25 +30,18 @@ export function HomeCityPreference({
         <label htmlFor="home-city" className="text-body text-bone">
           {label}
         </label>
-        <select
+        <Dropdown
+          key={current}
           id="home-city"
           name="city"
+          label={label}
+          options={cities}
+          placeholder={choose}
           defaultValue={current ?? ""}
+          required
           disabled={pending}
-          onChange={(event) => event.currentTarget.form?.requestSubmit()}
-          className="field"
-        >
-          {current === null && (
-            <option value="" disabled>
-              {choose}
-            </option>
-          )}
-          {cities.map((city) => (
-            <option key={city.slug} value={city.slug}>
-              {city.name}
-            </option>
-          ))}
-        </select>
+          onChange={(_city, form) => form?.requestSubmit()}
+        />
         <span className="text-small text-muted">{hint}</span>
       </form>
       {state.status === "saved" && (

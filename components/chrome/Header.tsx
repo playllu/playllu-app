@@ -214,7 +214,7 @@ export async function Header({
         */}
         <nav
           aria-label={nav.primary}
-          className={`hidden items-center justify-center md:flex ${isPlayllu() ? "gap-6" : "gap-8"}`}
+          className={`hidden items-center justify-center md:flex ${isPlayllu() ? "gap-4 lg:gap-7" : "gap-8"}`}
         >
           {/*
             LARGER AND WIDER (owner iteration): `body-lg` rather than 13px,
@@ -229,7 +229,7 @@ export async function Header({
               data-testid={navTestId(link.href)}
               className={`font-semibold text-bone no-underline transition-colors hover:text-volt ${
                 isPlayllu() ? "whitespace-nowrap text-body" : "text-body-lg tracking-wide"
-              } ${link.wideOnly ? "hidden min-[1040px]:inline" : ""}`}
+              }`}
             >
               {link.label}
             </Link>

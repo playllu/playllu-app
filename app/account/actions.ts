@@ -23,6 +23,10 @@ import { PASSWORD_MIN_LENGTH, SKILL_LEVELS, type SkillLevel } from "@/lib/auth/s
 import { NICKNAME_PATTERN } from "@/lib/auth/nickname";
 import { normaliseCountry } from "@/lib/auth/countries";
 import { normalisePositions } from "@/lib/players/positions";
+import { isPlayllu } from "@/lib/brand";
+import { findCity } from "@/lib/cities/catalog";
+import { listCities } from "@/lib/cities/server";
+import { asksGender, asksSport, citySports, isGender } from "@/lib/cities/signUp";
 import { getCurrentPlayer } from "@/lib/auth/session";
 
 /**
@@ -379,10 +383,19 @@ export async function updateProfileAction(
 
   const positions = normalisePositions(formData.getAll("positions").map(String));
 
+  // Only what the player's city asks (`plays` in ProfileDetails). A question
+  // that was not on the form is left as it was, not emptied.
+  const city = isPlayllu() ? findCity(await listCities(), player.home_city) : null;
+  const gender = formData.get("gender");
+  const plays = {
+    ...(city && asksSport(city) && { sports: citySports(city).filter((sport) => formData.getAll("sports").includes(sport)) }),
+    ...(city && asksGender(city) && isGender(gender) && { gender }),
+  };
+
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase
     .from("players")
-    .update({ nickname, phone, country, skill_level: skill, positions })
+    .update({ nickname, phone, country, skill_level: skill, positions, ...plays })
     .eq("id", player.id);
 
   if (error) {

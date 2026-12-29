@@ -2505,6 +2505,7 @@ export const strings = {
 
       countryTitle: "Country",
       skillTitle: "Skill level",
+      genderTitle: "By gender",
       breakdownNote: "Counted players",
       breakdownOther: "Other · {count} countries",
       breakdownUnset: "Not set",

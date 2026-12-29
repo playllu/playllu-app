@@ -165,13 +165,13 @@ describe("signedOutNavLinks", () => {
 describe("playlluNavLinks", () => {
   const words = playlluWords("en");
 
-  it("leads to the landing page's sections, the games and the blog", () => {
-    expect(playlluNavLinks({}, strings, words).map((link) => link.href)).toEqual([
-      "/cities#how",
-      "/games",
-      "/blog",
-      "/cities#faq",
-      "/cities#partner",
+  it("is Home, Games, FAQs, Partner with us, Blog", () => {
+    expect(playlluNavLinks({}, strings, words).map((link) => [link.label, link.href])).toEqual([
+      ["Home", "/cities"],
+      ["Games", "/games"],
+      ["FAQs", "/cities#faq"],
+      ["Partner with us", "/cities#partner"],
+      ["Blog", "/blog"],
     ]);
   });
 

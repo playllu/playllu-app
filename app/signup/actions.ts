@@ -36,7 +36,14 @@ import {
  * one that is never exercised locally is the one that runs in production.
  */
 
+import { isMailerFailure, mailOutcome } from "@/lib/auth/signupMail";
+import { completePostAuth, destinationAfterAuth } from "@/lib/auth/postAuth";
 import { withComposedPhone } from "@/lib/auth/phone";
+import type { SignupProfile } from "@/lib/auth/signupProfile";
+import { isPlayllu } from "@/lib/brand";
+import { isCityPath } from "@/lib/cities/catalog";
+import { listCities } from "@/lib/cities/server";
+import { getPlaylluWords } from "@/lib/playllu/server";
 import { submittedValues, type SubmittedValues } from "./submittedValues";
 
 export interface SignupFormState {
@@ -45,6 +52,10 @@ export interface SignupFormState {
   field?: SignupField;
   /** Echoed back so the verify screen can name the address. */
   email?: string;
+  /** Where the verify screen goes on to. */
+  next?: string;
+  /** The address has an account: the form offers the ways into it. */
+  taken?: boolean;
   /**
    * Everything the player typed, returned on EVERY error path so the form
    * re-renders with their work intact. Absent on success and on the initial
@@ -61,6 +72,12 @@ async function messageFor(code: SignupErrorCode): Promise<string> {
       return t.auth.emailInvalid;
     case "PASSWORD_TOO_SHORT":
       return t.auth.passwordTooShort;
+    case "CITY_REQUIRED":
+      return (await getPlaylluWords()).signup.cityRequired;
+    case "SPORT_REQUIRED":
+      return (await getPlaylluWords()).signup.sportRequired;
+    case "GENDER_REQUIRED":
+      return (await getPlaylluWords()).signup.genderRequired;
     case "NICKNAME_INVALID":
       return t.auth.nicknameInvalid;
     case "COUNTRY_INVALID":
@@ -74,6 +91,89 @@ async function messageFor(code: SignupErrorCode): Promise<string> {
     case "TOS_REQUIRED":
       return t.auth.tosRequired;
   }
+}
+
+/** The cities the form offers. Hraj Fotbal's form asks for none. */
+async function offeredCities() {
+  return isPlayllu() ? listCities() : null;
+}
+
+/**
+ * Where a new player goes. They have just said which city they play in, so the
+ * city page they happened to come from gives way to theirs; a game keeps its place.
+ */
+function afterSignup(formData: FormData): string {
+  const next = String(formData.get("next") ?? "/games");
+  return !next.startsWith("/") || isCityPath(next) ? "/games" : next;
+}
+
+type ServerClient = Awaited<ReturnType<typeof createServerSupabaseClient>>;
+
+/** Hraj Fotbal keeps `v2`, which exists on the live database today; Playllu's `v3` adds where they play. */
+function createPlayer(supabase: ServerClient, profile: SignupProfile) {
+  const args = {
+    p_nickname: profile.nickname,
+    p_gdpr_consent: true,
+    p_tos_accepted: true,
+    p_tos_version: profile.tosVersion,
+    p_country: profile.country,
+    p_skill_level: profile.skillLevel,
+    p_marketing_opt_in: profile.marketingOptIn,
+    p_phone: profile.phone,
+  };
+  return isPlayllu()
+    ? supabase.rpc("complete_signup_v3", { ...args, p_city: profile.city, p_sports: profile.sports, p_gender: profile.gender })
+    : supabase.rpc("complete_signup_v2", args);
+}
+
+/**
+ * Where the emailed link comes back to. The same callback the magic link uses,
+ * so verification lands on the shared post-auth path — funnel event, resume —
+ * rather than on a second route that would have to reimplement both.
+ */
+async function confirmationUrl(next: string): Promise<string> {
+  const callback = new URL("/auth/callback", await siteOrigin());
+  callback.searchParams.set("action", "login");
+  callback.searchParams.set("next", next);
+  return callback.toString();
+}
+
+export interface InboxState {
+  status: "idle" | "sent" | "error";
+  message?: string;
+}
+
+/** "Send it again", on the page that waits for the confirmation. */
+export async function resendConfirmation(_prevState: InboxState, formData: FormData): Promise<InboxState> {
+  const { inbox } = (await getPlaylluWords()).signup;
+  const supabase = await createServerSupabaseClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: String(formData.get("email") ?? ""),
+    options: { emailRedirectTo: await confirmationUrl(afterSignup(formData)) },
+  });
+  if (!error) return { status: "sent", message: inbox.sentAgain };
+  if (mailOutcome({ user: null, error }) === "just_sent") return { status: "sent", message: inbox.wait };
+  console.error("resending the confirmation failed", error.code, error.message);
+  return { status: "error", message: inbox.failed };
+}
+
+/** The six-digit code from the same email, for whoever cannot open its link in this browser. */
+export async function confirmWithCode(_prevState: InboxState, formData: FormData): Promise<InboxState> {
+  const t = await getStrings();
+  const token = String(formData.get("token") ?? "").replace(/[\s-]/g, "");
+  if (!/^\d{6}$/.test(token)) return { status: "error", message: t.auth.otpMalformed };
+
+  const supabase = await createServerSupabaseClient();
+  const { error } = await supabase.auth.verifyOtp({ email: String(formData.get("email") ?? ""), token, type: "signup" });
+  if (error) {
+    console.error("confirming with a code failed", error.message);
+    return { status: "error", message: t.auth.otpInvalid };
+  }
+
+  // No player row yet: `/signup` writes it from what the form collected.
+  const { hasPlayer } = await completePostAuth(supabase, await getLocale());
+  redirect(destinationAfterAuth({ hasPlayer, resume: afterSignup(formData) }));
 }
 
 /**
@@ -92,7 +192,7 @@ export async function startSignup(
   const t = await getStrings();
 
   // Round 41: the prefix and the number arrive as two fields; one is stored.
-  const parsed = parseSignupForm(withComposedPhone(formData));
+  const parsed = parseSignupForm(withComposedPhone(formData), await offeredCities());
   if (!parsed.ok) {
     return {
       status: "error",
@@ -103,21 +203,15 @@ export async function startSignup(
   }
 
   const submission = parsed.value;
-  const next = String(formData.get("next") ?? "/games");
+  const next = afterSignup(formData);
   const supabase = await createServerSupabaseClient();
 
-  // Same callback the magic link uses, so verification lands on the shared
-  // post-auth path — funnel event, shadow claim, resume — rather than on a
-  // second route that would have to reimplement all three.
-  const callback = new URL("/auth/callback", await siteOrigin());
-  callback.searchParams.set("action", "login");
-  if (next.startsWith("/")) callback.searchParams.set("next", next);
 
   const { data, error } = await supabase.auth.signUp({
     email: submission.email,
     password: submission.password,
     options: {
-      emailRedirectTo: callback.toString(),
+      emailRedirectTo: await confirmationUrl(next),
       // The language the boxes were READ in travels with the profile, because
       // the verification link may open in another browser (round 40).
       data: {
@@ -129,31 +223,21 @@ export async function startSignup(
     },
   });
 
+  const outcome = mailOutcome({ user: data.user, error });
+  if (outcome === "taken") {
+    return { status: "error", field: "email", taken: true, message: t.auth.emailTaken, values: submittedValues(formData) };
+  }
+  // Pressed twice: the first email is on its way, so this is the same waiting room.
+  if (outcome === "just_sent") return { status: "verify", email: submission.email, next };
   if (error) {
-    // Supabase reports an existing address in more than one shape depending on
-    // whether "confirm email" is on, so the check is on substance rather than
-    // an exact string.
-    const detail = error.message.toLowerCase();
-    if (detail.includes("already registered") || detail.includes("already exists")) {
-      return {
-        status: "error",
-        field: "email",
-        message: t.auth.emailTaken,
-        values: submittedValues(formData),
-      };
+    if (error.message.toLowerCase().includes("password")) {
+      return { status: "error", field: "password", message: t.auth.passwordTooShort, values: submittedValues(formData) };
     }
-    if (detail.includes("password")) {
-      return {
-        status: "error",
-        field: "password",
-        message: t.auth.passwordTooShort,
-        values: submittedValues(formData),
-      };
-    }
-    console.error("signUp failed", error.message);
+    console.error("signUp failed", error.code, error.message);
     return {
       status: "error",
-      message: t.auth.signupFailed,
+      message:
+        isPlayllu() && isMailerFailure(error) ? (await getPlaylluWords()).signup.inbox.failed : t.auth.signupFailed,
       values: submittedValues(formData),
     };
   }
@@ -162,7 +246,7 @@ export async function startSignup(
   // profile can be written now and the player never sees a waiting room.
   if (data.session) {
     const written = await writeProfileFromMetadata();
-    if (written.ok) redirect(signedUpDestination(next.startsWith("/") ? next : "/games"));
+    if (written.ok) redirect(signedUpDestination(next));
     return {
       status: "error",
       field: written.field,
@@ -174,7 +258,7 @@ export async function startSignup(
   // Confirmation ON (production): nothing exists in `players` yet, and will not
   // until the link is opened. That is the point — an unverified address must
   // not occupy a nickname.
-  return { status: "verify", email: submission.email };
+  return { status: "verify", email: submission.email, next };
 }
 
 export interface ProfileWriteResult {
@@ -209,16 +293,7 @@ export async function writeProfileFromMetadata(): Promise<ProfileWriteResult> {
   // written by an older build. The caller shows the form.
   if (!profile) return { ok: false };
 
-  const { error } = await supabase.rpc("complete_signup_v2", {
-    p_nickname: profile.nickname,
-    p_gdpr_consent: true,
-    p_tos_accepted: true,
-    p_tos_version: profile.tosVersion,
-    p_country: profile.country,
-    p_skill_level: profile.skillLevel,
-    p_marketing_opt_in: profile.marketingOptIn,
-    p_phone: profile.phone,
-  });
+  const { error } = await createPlayer(supabase, profile);
 
   if (error) {
     /*
@@ -239,7 +314,7 @@ export async function writeProfileFromMetadata(): Promise<ProfileWriteResult> {
     if (error.message.includes("NICKNAME_INVALID")) {
       return { ok: false, field: "nickname", message: t.auth.nicknameInvalid };
     }
-    console.error("complete_signup_v2 failed", error.message);
+    console.error("creating the player failed", error.message);
     return { ok: false, message: t.errors.generic };
   }
 
@@ -273,14 +348,13 @@ export async function finishSignup(
   // address from the session and a placeholder secret it will not look at.
   const proxy = new FormData();
   const composed = withComposedPhone(formData);
-  for (const key of ["nickname", "country", "skill", "phone", "tos", "marketing"]) {
-    const value = composed.get(key);
-    if (value !== null) proxy.set(key, value);
+  for (const key of ["city", "sports", "gender", "nickname", "country", "skill", "phone", "tos", "marketing"]) {
+    for (const value of composed.getAll(key)) proxy.append(key, value);
   }
   proxy.set("email", user.email ?? "");
   proxy.set("password", "x".repeat(64));
 
-  const parsed = parseSignupForm(proxy);
+  const parsed = parseSignupForm(proxy, await offeredCities());
   if (!parsed.ok) {
     return {
       status: "error",
@@ -290,16 +364,7 @@ export async function finishSignup(
     };
   }
 
-  const { error } = await supabase.rpc("complete_signup_v2", {
-    p_nickname: parsed.value.nickname,
-    p_gdpr_consent: true,
-    p_tos_accepted: true,
-    p_tos_version: parsed.value.tosVersion,
-    p_country: parsed.value.country,
-    p_skill_level: parsed.value.skillLevel,
-    p_marketing_opt_in: parsed.value.marketingOptIn,
-    p_phone: parsed.value.phone,
-  });
+  const { error } = await createPlayer(supabase, parsed.value);
 
   if (error) {
     /*
@@ -335,7 +400,7 @@ export async function finishSignup(
         values: submittedValues(formData),
       };
     }
-    console.error("complete_signup_v2 failed", error.message);
+    console.error("creating the player failed", error.message);
     return {
       status: "error",
       message: t.errors.generic,
@@ -355,9 +420,8 @@ export async function finishSignup(
   });
   if (localeError) console.error("saving the email language failed", localeError.message);
 
-  const next = String(formData.get("next") ?? "/games");
   // The account exists from here: the landing page reports `sign_up` once.
-  redirect(signedUpDestination(next.startsWith("/") ? next : "/games"));
+  redirect(signedUpDestination(afterSignup(formData)));
 }
 
 /** The form's email language, or the page's when the field is absent or odd. */

@@ -20,6 +20,8 @@
 
 import { normaliseCountry } from "@/lib/auth/countries";
 import { validateNickname } from "@/lib/auth/nickname";
+import { isSport, type City, type Sport } from "@/lib/cities/catalog";
+import { asksGender, asksSport, citySports, isGender, type Gender } from "@/lib/cities/signUp";
 import { TERMS_VERSION } from "@/lib/legal";
 
 export const SKILL_LEVELS = ["beginner", "intermediate", "advanced"] as const;
@@ -43,6 +45,10 @@ export interface SignupProfile {
   phone: string | null;
   marketingOptIn: boolean;
   tosVersion: string;
+  /** Playllu: where they want to play. Null on Hraj Fotbal, and from an older mail's link. */
+  city: string | null;
+  sports: Sport[];
+  gender: Gender | null;
 }
 
 /** Everything the form collects, including the secret that is never stored. */
@@ -57,6 +63,9 @@ export const PHONE_MAX_LENGTH = 32;
 export type SignupField =
   | "email"
   | "password"
+  | "city"
+  | "sports"
+  | "gender"
   | "nickname"
   | "country"
   | "skill"
@@ -70,6 +79,9 @@ export type SignupParse =
 export type SignupErrorCode =
   | "EMAIL_INVALID"
   | "PASSWORD_TOO_SHORT"
+  | "CITY_REQUIRED"
+  | "SPORT_REQUIRED"
+  | "GENDER_REQUIRED"
   | "NICKNAME_INVALID"
   | "COUNTRY_INVALID"
   | "SKILL_REQUIRED"
@@ -103,8 +115,33 @@ export function isSkillLevel(value: unknown): value is SkillLevel {
   return typeof value === "string" && (SKILL_LEVELS as readonly string[]).includes(value);
 }
 
+type Where = Pick<SignupProfile, "city" | "sports" | "gender">;
+const NOWHERE: Where = { city: null, sports: [], gender: null };
+
+/** The city, and what only some cities ask. A question the city does not ask is not read, whatever was sent. */
+function parseWhere(
+  form: { get(name: string): FormDataEntryValue | null; getAll?(name: string): FormDataEntryValue[] },
+  cities: readonly City[],
+): { ok: true; value: Where } | { ok: false; field: SignupField; code: SignupErrorCode } {
+  const city = cities.find(({ slug }) => slug === str(form.get("city")));
+  if (!city) return { ok: false, field: "city", code: "CITY_REQUIRED" };
+
+  const played = citySports(city);
+  const chosen = form.getAll?.("sports") ?? [];
+  const sports = asksSport(city) ? played.filter((sport) => chosen.includes(sport)) : played;
+  if (sports.length === 0) return { ok: false, field: "sports", code: "SPORT_REQUIRED" };
+
+  const gender = str(form.get("gender"));
+  if (!asksGender(city)) return { ok: true, value: { city: city.slug, sports, gender: null } };
+  if (!isGender(gender)) return { ok: false, field: "gender", code: "GENDER_REQUIRED" };
+  return { ok: true, value: { city: city.slug, sports, gender } };
+}
+
 /**
  * Parses the signup form.
+ *
+ * `cities` is what Playllu's form offers; Hraj Fotbal's asks for no city and
+ * passes none.
  *
  * Field order matches the form, so the first error a player sees is the first
  * problem on the page rather than whichever check happened to run first. The
@@ -114,17 +151,23 @@ export function isSkillLevel(value: unknown): value is SkillLevel {
  */
 export function parseSignupForm(form: {
   get(name: string): FormDataEntryValue | null;
-}): SignupParse {
+  getAll?(name: string): FormDataEntryValue[];
+}, cities: readonly City[] | null = null): SignupParse {
   const email = str(form.get("email")).toLowerCase();
   if (!looksLikeEmail(email)) return { ok: false, field: "email", code: "EMAIL_INVALID" };
 
   const nickname = validateNickname(str(form.get("nickname")));
-  if (!nickname.valid) return { ok: false, field: "nickname", code: "NICKNAME_INVALID" };
+  // Hraj Fotbal's order. Playllu's form has the password and the city first.
+  if (!cities && !nickname.valid) return { ok: false, field: "nickname", code: "NICKNAME_INVALID" };
 
   const password = typeof form.get("password") === "string" ? String(form.get("password")) : "";
   if (password.length < PASSWORD_MIN_LENGTH) {
     return { ok: false, field: "password", code: "PASSWORD_TOO_SHORT" };
   }
+
+  const where = cities ? parseWhere(form, cities) : { ok: true as const, value: NOWHERE };
+  if (!where.ok) return where;
+  if (!nickname.valid) return { ok: false, field: "nickname", code: "NICKNAME_INVALID" };
 
   const country = normaliseCountry(str(form.get("country")));
   if (!country) return { ok: false, field: "country", code: "COUNTRY_INVALID" };
@@ -176,6 +219,7 @@ export function parseSignupForm(form: {
       phone,
       marketingOptIn: checked(form.get("marketing")),
       tosVersion: TERMS_VERSION,
+      ...where.value,
     },
   };
 }
@@ -197,6 +241,11 @@ export function signupMetadata(submission: SignupSubmission): Record<string, unk
     phone: submission.phone,
     marketing_opt_in: submission.marketingOptIn,
     tos_version: submission.tosVersion,
+    ...(submission.city && {
+      home_city: submission.city,
+      sports: submission.sports,
+      gender: submission.gender,
+    }),
     // Recorded as facts about what was shown and ticked, not as permission to
     // skip the check: `complete_signup_v2` still refuses unless both are true.
     // `gdpr_consent` now means "the privacy policy was linked beneath the terms
@@ -253,5 +302,8 @@ export function profileFromMetadata(
     phone,
     marketingOptIn: metadata.marketing_opt_in === true,
     tosVersion,
+    city: typeof metadata.home_city === "string" ? metadata.home_city : null,
+    sports: Array.isArray(metadata.sports) ? metadata.sports.filter(isSport) : [],
+    gender: isGender(metadata.gender) ? metadata.gender : null,
   };
 }

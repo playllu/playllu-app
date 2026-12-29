@@ -1,9 +1,10 @@
 import { CountryFlag } from "@/components/flags/CountryFlag";
 import { BreakdownBars, type BreakdownRow } from "@/components/admin/ui/BreakdownBars";
 import { Panel } from "@/components/admin/ui/Panel";
-import { countryBreakdown, skillBreakdown } from "@/lib/admin/players/breakdowns";
+import { countryBreakdown, genderBreakdown, skillBreakdown } from "@/lib/admin/players/breakdowns";
 import type { DirectoryPlayer } from "@/lib/admin/players/types";
 import { countryName } from "@/lib/auth/countries";
+import { playlluWords } from "@/lib/playllu/words";
 import { strings } from "@/lib/strings";
 
 /**
@@ -41,6 +42,7 @@ function skillRows(players: DirectoryPlayer[]): BreakdownRow[] {
 }
 
 export function PlayerBreakdowns({ players }: { players: DirectoryPlayer[] }) {
+  const genders = genderBreakdown(players);
   const note = <span className="text-[10px] uppercase tracking-eyebrow text-faint">{t.breakdownNote}</span>;
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -50,6 +52,15 @@ export function PlayerBreakdowns({ players }: { players: DirectoryPlayer[] }) {
       <Panel title={t.skillTitle} action={note} testId="players-by-skill">
         <BreakdownBars rows={skillRows(players)} testId="skill-breakdown" emptyText={t.breakdownEmpty} />
       </Panel>
+      {genders.length > 0 && (
+        <Panel title={t.genderTitle} action={note} testId="players-by-gender">
+          <BreakdownBars
+            rows={genders.map(({ key, value }) => ({ key, value, label: playlluWords("en").signup.genders[key] }))}
+            testId="gender-breakdown"
+            emptyText={t.breakdownEmpty}
+          />
+        </Panel>
+      )}
     </div>
   );
 }

@@ -3,7 +3,12 @@
  * (20261222100000_cities.sql); this file is the shape and the pure rules.
  */
 export type CityStatus = "draft" | "coming_soon" | "live" | "paused";
-export type Sport = "football" | "volleyball" | "basketball";
+export const SPORTS = ["football", "volleyball", "basketball"] as const;
+export type Sport = (typeof SPORTS)[number];
+
+export function isSport(value: unknown): value is Sport {
+  return typeof value === "string" && (SPORTS as readonly string[]).includes(value);
+}
 
 export interface City {
   /** The address: `/prague`. */
