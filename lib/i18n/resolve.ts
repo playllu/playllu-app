@@ -5,6 +5,7 @@ import { uk } from "@/lib/i18n/uk";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locales";
 import { isPlayllu } from "@/lib/brand";
 import { playlluNames } from "@/lib/playllu/names";
+import { ANY_SPORT } from "@/lib/playllu/anySport";
 
 /**
  * Merging a translation overlay onto the English table.
@@ -100,7 +101,7 @@ export function resolveStrings(locale: Locale = DEFAULT_LOCALE): Strings {
   if (cached) return cached;
 
   const table = overlay ? merge(strings as unknown as Plain, overlay as Plain) : (strings as unknown as Plain);
-  const resolved = (isPlayllu() ? playlluNames(table) : table) as unknown as Strings;
+  const resolved = (isPlayllu() ? playlluNames(merge(table, (ANY_SPORT[locale] ?? {}) as Plain)) : table) as unknown as Strings;
   cache.set(locale, resolved);
   return resolved;
 }

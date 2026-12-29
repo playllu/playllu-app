@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { LOCALE_COOKIE } from "../lib/i18n/locales";
-import { czkToMinorUnits } from "../lib/payments/embeddedCheckout";
+import { toMinorUnits } from "../lib/payments/minorUnits";
 import { apiClientFor, players, serviceClient, signInAs } from "./helpers/session";
 
 /**
@@ -82,11 +82,11 @@ test("EVERY tier in the table can actually be purchased", async () => {
       /*
        * AND THE AMOUNT IS ONE STRIPE WOULD ACCEPT. This is the closest this
        * environment gets to session creation: `createEmbeddedSession` puts
-       * `czkToMinorUnits(amountCzk)` into `unit_amount`, and Stripe requires a
+       * `toMinorUnits(amountCzk, "CZK")` into `unit_amount`, and Stripe requires a
        * positive integer. A tier priced at 22.41 would pass every check above
        * and fail at the card.
        */
-      const minor = czkToMinorUnits(row!.amount_czk);
+      const minor = toMinorUnits(row!.amount_czk, "CZK");
       expect(Number.isInteger(minor), `${tier.games}: unit_amount is not an integer`).toBe(true);
       expect(minor, `${tier.games}: unit_amount is not positive`).toBeGreaterThan(0);
     }

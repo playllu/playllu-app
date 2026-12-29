@@ -33,6 +33,7 @@ vi.mock("@/lib/email/recipientLocale", () => ({
 const ctx: DispatchContext = {
   nickname: "Player_1",
   venue: "Pražačka",
+  city: "prague",
   startsAt: "2026-07-25T16:00:00.000Z",
   gameUrl: "https://hrajfotbal.com/game/abc",
   accountUrl: "https://hrajfotbal.com/account",

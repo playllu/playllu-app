@@ -35,6 +35,7 @@ function env(locale: Locale = "en"): EmailEnv {
 
 const game = {
   venue: "Pražačka",
+  city: "prague",
   startsAt: STARTS_AT,
   durationMinutes: 90,
   mapsUrl: "https://maps.app.goo.gl/abc",
@@ -44,6 +45,7 @@ const game = {
 const ics = { filename: "game.ics", content: "BEGIN:VCALENDAR", contentType: "text/calendar" };
 
 const paid: PaymentReceipt = {
+  city: "prague",
   orderId: "cs_live_a1b2c3d4e5f6g7h8",
   paidAt: "2026-07-20T12:03:00.000Z",
   credits: 1,
@@ -78,7 +80,7 @@ function all(locale: Locale, venue = game.venue): { name: string; email: Rendere
     { name: "game-cancelled", email: gameCancelledEmail({ ...g, creditsReturned: 2, reason: venue }, e) },
     { name: "credits-purchased", email: creditsPurchasedEmail({ paid: { ...paid, credits: 5, amountCzk: 810, usedForGame: false }, balanceCredits: 6 }, e) },
     { name: "credits-game-full", email: creditsPurchasedEmail({ paid: { ...paid, usedForGame: false }, gameFull: true }, e) },
-    { name: "credits-expiring", email: creditsExpiringEmail({ credits: 2, expiresAt: "2026-09-18T12:03:00.000Z" }, e) },
+    { name: "credits-expiring", email: creditsExpiringEmail({ city: "prague", credits: 2, expiresAt: "2026-09-18T12:03:00.000Z" }, e) },
   ];
 }
 

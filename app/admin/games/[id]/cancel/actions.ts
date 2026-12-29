@@ -94,7 +94,7 @@ export async function cancelGameAction(
   // exactly who the transaction touched rather than a second guess at it.
   const { data: game } = await service
     .from("games")
-    .select("id, venue, starts_at")
+    .select("id, venue, starts_at, city")
     .eq("id", gameId)
     .maybeSingle();
 
@@ -107,6 +107,7 @@ export async function cancelGameAction(
   const summary = await fanOutGameCancelled({
     gameId,
     venue: game?.venue ?? "",
+    city: game?.city ?? "prague",
     startsAt: game?.starts_at ?? new Date().toISOString(),
     durationMinutes: extras.durationMinutes,
     mapsUrl: extras.mapsUrl,

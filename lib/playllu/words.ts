@@ -46,7 +46,17 @@ export interface PlaylluWords {
   kickOff: string;
   format: string;
   aSide: string;
+  /** Under a three-team format such as 6v6v6. */
+  threeTeams: string;
   pitch: string;
+  /** The same tiles for a game that is not football: nobody kicks off a volleyball game. */
+  start: string;
+  court: string;
+  courtAmenities: string;
+  /** {hours} */
+  cancelBeforeStart: string;
+  /** After "You pay by card" on a city's passes that also take PromptPay. */
+  promptPay: string;
   where: string;
   spoken: string;
   gameFull: string;
@@ -149,7 +159,13 @@ const en: PlaylluWords = {
   kickOff: "Kick-off",
   format: "Format",
   aSide: "a side",
+  threeTeams: "3 teams",
   pitch: "Pitch",
+  start: "Start",
+  court: "Court",
+  courtAmenities: "At the venue",
+  cancelBeforeStart: "Cancel up to {hours}h before the start and your credits come back in full.",
+  promptPay: "In Bangkok you can also pay by PromptPay.",
   where: "Where",
   spoken: "Spoken",
   gameFull: "Game full",
@@ -244,7 +260,13 @@ const cs: PlaylluWords = {
   kickOff: "Výkop",
   format: "Formát",
   aSide: "na každé straně",
+  threeTeams: "3 týmy",
   pitch: "Hřiště",
+  start: "Začátek",
+  court: "Kurt",
+  courtAmenities: "Na místě",
+  cancelBeforeStart: "Zruš účast nejpozději {hours} h před začátkem a kredity se ti vrátí v plné výši.",
+  promptPay: "V Bangkoku můžeš zaplatit i přes PromptPay.",
   where: "Kde",
   spoken: "Mluví se",
   gameFull: "Plno",
@@ -339,7 +361,13 @@ const ru: PlaylluWords = {
   kickOff: "Начало",
   format: "Формат",
   aSide: "в команде",
+  threeTeams: "3 команды",
   pitch: "Поле",
+  start: "Начало",
+  court: "Площадка",
+  courtAmenities: "На месте",
+  cancelBeforeStart: "Отмени не позже чем за {hours} ч до начала, и кредиты вернутся полностью.",
+  promptPay: "В Бангкоке можно заплатить и через PromptPay.",
   where: "Где",
   spoken: "Языки",
   gameFull: "Мест нет",
@@ -434,7 +462,13 @@ const uk: PlaylluWords = {
   kickOff: "Початок",
   format: "Формат",
   aSide: "у команді",
+  threeTeams: "3 команди",
   pitch: "Поле",
+  start: "Початок",
+  court: "Майданчик",
+  courtAmenities: "На місці",
+  cancelBeforeStart: "Скасуй не пізніше ніж за {hours} год до початку, і кредити повернуться повністю.",
+  promptPay: "У Бангкоку можна заплатити й через PromptPay.",
   where: "Де",
   spoken: "Мови",
   gameFull: "Місць немає",

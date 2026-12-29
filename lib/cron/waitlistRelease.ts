@@ -55,7 +55,7 @@ export async function notifyWaitlistForGame(gameId: string): Promise<number> {
 
   const { data: game } = await supabase
     .from("games")
-    .select("id, venue, starts_at")
+    .select("id, venue, starts_at, city")
     .eq("id", gameId)
     .maybeSingle();
 
@@ -71,6 +71,7 @@ export async function notifyWaitlistForGame(gameId: string): Promise<number> {
       context: {
         nickname: row.nickname,
         venue: game.venue,
+        city: game.city,
         startsAt: game.starts_at,
         gameUrl: `${base}${extras.path ?? `/game/${game.id}`}`,
         accountUrl: `${base}/account`,

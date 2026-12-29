@@ -1,3 +1,5 @@
+import { inCity } from "@/lib/cities/query";
+import { adminCity } from "@/lib/admin/city";
 import { summariseActivity } from "@/lib/admin/players/activity";
 import { unfinishedCheckouts } from "@/lib/admin/players/checkout";
 import { playerKind } from "@/lib/admin/players/segments";
@@ -39,11 +41,12 @@ async function readAll<T>(label: string, page: (from: number, to: number) => Pag
 
 export async function listPlayerDirectory(now: number = Date.now()): Promise<DirectoryPlayer[]> {
   const service = createServiceRoleSupabaseClient();
+  const city = await adminCity();
 
   const [players, ledger, bookings, games, sessions, topups] = await Promise.all([
     readAll("players", (from, to) => service.from("players").select("*").order("id").range(from, to)),
     readAll("credit_ledger", (from, to) =>
-      service.from("credit_ledger").select("player_id, delta_czk").order("id").range(from, to),
+      inCity(service.from("credit_ledger").select("player_id, delta_czk"), city).order("id").range(from, to),
     ),
     readAll("bookings", (from, to) =>
       service
@@ -97,6 +100,7 @@ export async function listPlayerDirectory(now: number = Date.now()): Promise<Dir
       country: player.country,
       skillLevel: player.skill_level,
       marketingOptIn: player.marketing_opt_in,
+      city,
       balanceCzk: balances.get(player.id) ?? 0,
       bookingCount: played?.bookingCount ?? 0,
       gamesPlayed: played?.gamesPlayed ?? 0,

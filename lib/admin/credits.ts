@@ -1,4 +1,4 @@
-import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/creditPrice";
+import { creditPrice } from "@/lib/cities/money";
 
 /**
  * Admin speaks CREDITS; the ledger keeps CROWNS (round 31, item 3).
@@ -25,13 +25,13 @@ import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/creditPrice";
  */
 
 /** Whole credits a balance can actually be spent as. Never negative. */
-export function creditsFromCzk(balanceCzk: number): number {
-  return Math.floor(Math.max(0, balanceCzk) / PASS_REFERENCE_PRICE_CZK);
+export function creditsFromCzk(balanceCzk: number, city: string): number {
+  return Math.floor(Math.max(0, balanceCzk) / creditPrice(city));
 }
 
 /** What a whole number of credits costs the ledger, in crowns. */
-export function czkFromCredits(credits: number): number {
-  return Math.round(credits) * PASS_REFERENCE_PRICE_CZK;
+export function czkFromCredits(credits: number, city: string): number {
+  return Math.round(credits) * creditPrice(city);
 }
 
 /**
@@ -42,8 +42,8 @@ export function czkFromCredits(credits: number): number {
  * one ever did, because it routes to the exact-crowns subtext rather than to a
  * confident credit count.
  */
-export function isWholeCredits(balanceCzk: number): boolean {
-  return balanceCzk >= 0 && balanceCzk % PASS_REFERENCE_PRICE_CZK === 0;
+export function isWholeCredits(balanceCzk: number, city: string): boolean {
+  return balanceCzk >= 0 && balanceCzk % creditPrice(city) === 0;
 }
 
 export interface AdminWalletDisplay {
@@ -59,9 +59,9 @@ export interface AdminWalletDisplay {
   remainderCzk: number | null;
 }
 
-export function adminWallet(balanceCzk: number): AdminWalletDisplay {
+export function adminWallet(balanceCzk: number, city: string): AdminWalletDisplay {
   return {
-    credits: creditsFromCzk(balanceCzk),
-    remainderCzk: isWholeCredits(balanceCzk) ? null : balanceCzk,
+    credits: creditsFromCzk(balanceCzk, city),
+    remainderCzk: isWholeCredits(balanceCzk, city) ? null : balanceCzk,
   };
 }

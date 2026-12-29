@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { PaymentAttentionRow } from "@/lib/admin/queries";
-import { formatCzk, formatGameDateTime } from "@/lib/format";
+import { formatGameDateTime, formatMoney } from "@/lib/format";
 import { strings } from "@/lib/strings";
 
 /**
@@ -52,13 +52,13 @@ export function PaymentAttention({ rows }: { rows: PaymentAttentionRow[] }) {
                   {row.nickname} · {row.venue}
                 </div>
                 <div className="mt-1 text-small text-muted">
-                  {formatGameDateTime(row.startsAt)} · {row.seats} {strings.admin.attentionSeats}
+                  {formatGameDateTime(row.startsAt, undefined, row.city)} · {row.seats} {strings.admin.attentionSeats}
                 </div>
                 <div className="mt-1 text-small text-bone">{row.reason}</div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <span className="text-body font-bold tabular-nums text-warn">
-                  {formatCzk(row.amountOwedCzk)}
+                  {formatMoney(row.amountOwedCzk, row.city)}
                 </span>
                 <span aria-hidden className="text-muted">
                   →

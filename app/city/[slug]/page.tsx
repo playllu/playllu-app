@@ -4,7 +4,7 @@ import { GamesView } from "@/components/game/GamesView";
 import { CityHero } from "@/components/playllu/CityHero";
 import { RememberCity } from "@/components/playllu/RememberCity";
 import { isPlayllu } from "@/lib/brand";
-import { findCity, playedElsewhere, type City } from "@/lib/cities/catalog";
+import { findCity, type City } from "@/lib/cities/catalog";
 import { listCities } from "@/lib/cities/server";
 import { getStrings } from "@/lib/i18n/server";
 import { getPlaylluStrings } from "@/lib/playllu/server";
@@ -64,32 +64,20 @@ export default async function CityPage({ params, searchParams }: Props) {
   );
 }
 
-/** A city without games in this app yet: what is played there, where, and what is coming. */
+/** A city without games yet: what will be played there. */
 function CitySports({ city, t }: { city: City; t: PlaylluStrings }) {
-  const elsewhere = playedElsewhere(city);
-  const playing = elsewhere ? city.sports : [];
-  const coming = elsewhere ? city.comingSports : [...city.sports, ...city.comingSports];
-  const row = "flex items-center justify-between gap-4 rounded-card border border-hairline-strong bg-surface p-6";
   return (
     <main className="relative z-10 mx-auto flex w-full max-w-shell flex-col gap-4 px-gutter py-10">
-      {playing.map((sport) => (
-        <section key={sport} className={row}>
-          <h2 className="m-0 font-display text-title text-bone">{t[sport]}</h2>
-          <a
-            href={elsewhere ?? undefined}
-            className="inline-flex min-h-11 items-center rounded-pill bg-volt px-5 text-body font-extrabold text-ink no-underline"
-          >
-            {t.playOn} →
-          </a>
-        </section>
-      ))}
-      {coming.map((sport) => (
-        <section key={sport} className={row}>
+      {[...city.sports, ...city.comingSports].map((sport) => (
+        <section
+          key={sport}
+          className="flex items-center justify-between gap-4 rounded-card border border-hairline-strong bg-surface p-6"
+        >
           <h2 className="m-0 font-display text-title text-bone">{t[sport]}</h2>
           <span className="text-body font-bold text-muted">{t.comingSoon}</span>
         </section>
       ))}
-      {playing.length === 0 && <p className="m-0 text-body text-muted">{t.comingSoonBody}</p>}
+      <p className="m-0 text-body text-muted">{t.comingSoonBody}</p>
     </main>
   );
 }

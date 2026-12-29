@@ -31,10 +31,10 @@ import { strings, type Strings } from "@/lib/strings";
  * argument was about the COLUMN, and the column is unchanged: still one array,
  * still one CHECK, still one grid's worth of data.
  */
-export const INCLUDED_AMENITIES = ["bibs", "gloves", "balls", "water", "drinks"] as const;
+export const INCLUDED_AMENITIES = ["bibs", "gloves", "balls", "organizer", "water", "drinks"] as const;
 
 /** WHAT THE PITCH HAS — "what will it be like when I get there". */
-export const PITCH_AMENITIES = ["showers", "lockers", "parking", "wifi", "first_aid"] as const;
+export const PITCH_AMENITIES = ["showers", "lockers", "parking", "wifi", "first_aid", "snacks", "changing_rooms", "towel_rental"] as const;
 
 export const AMENITIES = [...INCLUDED_AMENITIES, ...PITCH_AMENITIES] as const;
 
@@ -51,6 +51,10 @@ const ICONS: Record<Amenity, IconName> = {
   parking: "parking",
   wifi: "wifi",
   first_aid: "first_aid",
+  organizer: "organizer",
+  snacks: "snacks",
+  changing_rooms: "changing_rooms",
+  towel_rental: "towel_rental",
 };
 
 export interface AmenityItem {

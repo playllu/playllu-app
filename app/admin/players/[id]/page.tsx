@@ -22,7 +22,8 @@ import { playerSpend } from "@/lib/admin/players/spend";
 import { getAdminPlayer } from "@/lib/admin/queries";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { appCapabilities } from "@/lib/db/capabilities";
-import { formatCzk, formatDate } from "@/lib/format";
+import { adminCity, formatAdminMoney } from "@/lib/admin/city";
+import { formatDate } from "@/lib/format";
 import { avatarUrl } from "@/lib/storage/avatar";
 import { profilePhotoVersion } from "@/lib/storage/photoVersions";
 import { strings } from "@/lib/strings";
@@ -84,9 +85,10 @@ export default async function AdminPlayerPage({ params }: { params: Promise<{ id
   const cover = avatarUrl(supabaseUrl, player.cover_path ?? null, coverVersion);
 
   const figures = historyFigures(games);
-  const wallet = adminWallet(balanceCzk);
+  const city = await adminCity();
+  const wallet = adminWallet(balanceCzk, city);
   const spend = capabilities.pitchCosts
-    ? playerSpend(await getBookingSeatValues([...new Set(games.map((row) => row.gameId))]), player.id)
+    ? playerSpend(await getBookingSeatValues([...new Set(games.filter((row) => row.city === city).map((row) => row.gameId))]), player.id)
     : null;
 
   const isDeleted = Boolean(player.deleted_at);
@@ -125,7 +127,7 @@ export default async function AdminPlayerPage({ params }: { params: Promise<{ id
         <KpiTile label={t.playerKpis.credit} value={String(wallet.credits)} valueTestId="admin-player-balance">
           {wallet.remainderCzk !== null && (
             <span data-testid="admin-player-balance-exact" className="text-faint">
-              {strings.admin.walletExactCzk.replace("{czk}", formatCzk(wallet.remainderCzk))}
+              {strings.admin.walletExactCzk.replace("{czk}", formatAdminMoney(wallet.remainderCzk))}
             </span>
           )}
         </KpiTile>
@@ -211,8 +213,8 @@ export default async function AdminPlayerPage({ params }: { params: Promise<{ id
         <Panel testId="admin-player-credit" className="md:col-span-2">
           <SectionHeading title={t.creditTitle} lede={t.creditLede} />
           <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
-            <GrantCreditForm playerId={player.id} />
-            <RemoveCreditForm playerId={player.id} balanceCzk={balanceCzk} />
+            <GrantCreditForm playerId={player.id} city={city} />
+            <RemoveCreditForm playerId={player.id} city={city} balanceCzk={balanceCzk} />
           </div>
         </Panel>
       </div>

@@ -3,7 +3,7 @@ import { Panel } from "@/components/admin/ui/Panel";
 import { countLabel } from "@/lib/admin/money/countLabel";
 import { formatSeats } from "@/lib/admin/seatBar";
 import type { RevenueMix } from "@/lib/admin/money/revenueMix";
-import { formatCzk } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
 import { strings } from "@/lib/strings";
 
 /**
@@ -35,7 +35,7 @@ function Average({ label, czk, testId }: { label: string; czk: number | null; te
     <div>
       <dt className="text-[12px] text-muted">{label}</dt>
       <dd data-testid={testId} className="m-0 mt-1 font-display text-[26px] leading-none tabular-nums text-white">
-        {czk === null ? "—" : formatCzk(czk)}
+        {czk === null ? "—" : formatAdminMoney(czk)}
       </dd>
     </div>
   );
@@ -47,25 +47,25 @@ export function RevenueMixPanel({ mix }: { mix: RevenueMix }) {
       key: "single",
       label: <Label name={copy.mixSingle} count={countLabel(mix.single.seats, SEATS)} />,
       value: mix.single.czk,
-      display: formatCzk(mix.single.czk),
+      display: formatAdminMoney(mix.single.czk),
     },
     {
       key: "pass",
       label: <Label name={copy.mixPass} count={countLabel(mix.pass.seats, SEATS)} />,
       value: mix.pass.czk,
-      display: formatCzk(mix.pass.czk),
+      display: formatAdminMoney(mix.pass.czk),
     },
     {
       key: "credit",
       label: <Label name={copy.mixCredit} count={countLabel(mix.credit.seats, SEATS)} />,
       value: mix.credit.czk,
-      display: formatCzk(mix.credit.czk),
+      display: formatAdminMoney(mix.credit.czk),
     },
     {
       key: "kept",
       label: <Label name={copy.mixKept} count={countLabel(mix.kept.cancellations, CANCELLATIONS)} />,
       value: mix.kept.czk,
-      display: formatCzk(mix.kept.czk),
+      display: formatAdminMoney(mix.kept.czk),
     },
   ];
 
@@ -85,10 +85,10 @@ export function RevenueMixPanel({ mix }: { mix: RevenueMix }) {
           </dl>
           {showGap && mix.passGapPerSeatCzk !== null && (
             <p data-testid="money-pass-gap" className="mb-0 mt-3 text-small text-bone">
-              {copy.passGap.replace("{amount}", formatCzk(mix.passGapPerSeatCzk))}{" "}
+              {copy.passGap.replace("{amount}", formatAdminMoney(mix.passGapPerSeatCzk))}{" "}
               <span className="text-muted">
                 {copy.passGapTotal
-                  .replace("{amount}", formatCzk(mix.passGapTotalCzk))
+                  .replace("{amount}", formatAdminMoney(mix.passGapTotalCzk))
                   .replace("{seats}", countLabel(mix.pass.seats, SEATS))}
               </span>
             </p>

@@ -9,6 +9,7 @@ import { googleCalendarUrl } from "@/lib/calendar/googleCalendar";
  */
 const game = {
   venue: "Praha 3 • Pražačka",
+  city: "prague",
   startsAt: "2026-11-20T17:00:00.000Z",
   durationMinutes: 90,
   url: "https://www.hrajfotbal.com/game/14",

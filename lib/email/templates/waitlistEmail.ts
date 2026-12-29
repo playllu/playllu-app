@@ -21,7 +21,7 @@ export interface WaitlistSpotOpenProps extends GameFacts {
  */
 export function waitlistSpotOpenEmail(props: WaitlistSpotOpenProps, env: EmailEnv): RenderedEmail {
   const e = env.t.emails;
-  const values = { when: when(env, props.startsAt), venue: props.venue };
+  const values = { when: when(env, props), venue: props.venue };
 
   return renderEmail({
     locale: env.locale,

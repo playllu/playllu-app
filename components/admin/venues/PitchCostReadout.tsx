@@ -1,5 +1,5 @@
 import { PITCH_SEASONS, type PitchCostPair } from "@/lib/admin/venues/pitchCosts";
-import { formatCzk } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
 import type { PitchSeason } from "@/lib/types/database";
 import { strings } from "@/lib/strings";
 
@@ -26,7 +26,7 @@ export function PitchCostReadout({ costs, season }: { costs: PitchCostPair; seas
               data-in-force={each === season ? "true" : "false"}
               className={`m-0 tabular-nums ${each === season ? "font-semibold text-volt" : "text-bone"}`}
             >
-              {formatCzk(amounts[each])}
+              {formatAdminMoney(amounts[each])}
             </dd>
           </div>
         ))}

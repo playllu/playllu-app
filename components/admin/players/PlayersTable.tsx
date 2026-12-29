@@ -148,7 +148,7 @@ export function PlayersTable({
         <tbody role="rowgroup" className="block md:contents">
           {players.map((player) => {
             const photo = photoUrls.get(player.id) ?? null;
-            const credits = creditsFromCzk(player.balanceCzk);
+            const credits = creditsFromCzk(player.balanceCzk, player.city);
             return (
               <tr
                 key={player.id}

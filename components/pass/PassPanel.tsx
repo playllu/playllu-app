@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { passHref } from "@/lib/pass/href";
 import { getStrings } from "@/lib/i18n/server";
 
 /**
@@ -21,12 +22,12 @@ import { getStrings } from "@/lib/i18n/server";
  * for by the price coming off the rows above — and the spec that counts rows
  * inside a Pixel-7 viewport is what confirms it, not this comment.
  */
-export async function PassPanel() {
+export async function PassPanel({ city }: { city?: string }) {
   const t = await getStrings();
 
   return (
     <Link
-      href="/pass"
+      href={city ? passHref(city) : "/pass"}
       data-testid="pass-panel"
       /*
         LARGER, BECAUSE IT IS NOW THE ONLY WAY IN. The pass ruling takes the

@@ -63,7 +63,7 @@ export async function Landing() {
             <h2 className={TITLE}>{t.citiesTitle}</h2>
             <p className="m-0 text-body-lg text-bark">{t.citiesHint}</p>
           </div>
-          <div className="grid gap-4 md:grid-cols-3 md:gap-5">
+          <div className={`grid gap-4 md:gap-5 ${cities.length % 3 === 0 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
             {cities.map((city) => (
               <CityCard
                 key={city.slug}

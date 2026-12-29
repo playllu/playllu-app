@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { toAdminErrorMessage } from "@/lib/admin/errors";
 import { strings } from "@/lib/strings";
+import { isAdminCity } from "@/lib/admin/city";
 import { czkFromCredits } from "@/lib/admin/credits";
 import { createServerSupabaseClient } from "@/lib/supabase/clients";
 
@@ -29,6 +30,12 @@ export interface GrantCreditState {
  * The non-negativity rule is the RPC's too — a wallet may never go into debt,
  * and a negative adjustment is exactly where that would otherwise happen.
  */
+/** The wallet the form was opened on. Prague is also what an older database means by none. */
+function walletCity(formData: FormData): string {
+  const city = formData.get("city");
+  return isAdminCity(city) ? city : "prague";
+}
+
 export async function grantCreditAction(
   _prevState: GrantCreditState,
   formData: FormData,
@@ -50,7 +57,8 @@ export async function grantCreditAction(
    * where they cannot be tampered with.
    */
   const credits = Number(String(formData.get("amount") ?? "").trim());
-  const amount = czkFromCredits(credits);
+  const city = walletCity(formData);
+  const amount = czkFromCredits(credits, city);
   /*
    * THE NOTE IS REQUIRED (round 7, item 9), and it is required HERE rather
    * than only in the form — the form's `required` attribute is skipped by
@@ -81,6 +89,7 @@ export async function grantCreditAction(
     p_reason: "admin_grant",
     p_unmatched_payment: unmatched,
     p_note: note,
+    ...(city === "prague" ? {} : { p_city: city }),
   });
 
   if (error) return { status: "error", message: toAdminErrorMessage(error.message) };
@@ -121,7 +130,8 @@ export async function removeCreditAction(
   const playerId = String(formData.get("playerId") ?? "");
   // Whole CREDITS, converted once (round 31, item 3) — see the grant above.
   const credits = Number(String(formData.get("amount") ?? "").trim());
-  const amount = czkFromCredits(credits);
+  const city = walletCity(formData);
+  const amount = czkFromCredits(credits, city);
   const note = String(formData.get("note") ?? "").trim() || null;
 
   if (!playerId) return { status: "error", message: toAdminErrorMessage("PLAYER_NOT_FOUND") };
@@ -146,6 +156,7 @@ export async function removeCreditAction(
     p_reason: "adjustment",
     p_unmatched_payment: false,
     p_note: note,
+    ...(city === "prague" ? {} : { p_city: city }),
   });
 
   if (error) return { status: "error", message: toAdminErrorMessage(error.message) };

@@ -7,6 +7,7 @@ import {
   listOrganizerCandidates,
   listVenues,
 } from "@/lib/admin/queries";
+import { adminCity } from "@/lib/admin/city";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { RECURRING_DEFAULT_COOKIE, recurringDefaultFrom } from "@/lib/admin/recurringCookie";
 import { appCapabilities } from "@/lib/db/capabilities";
@@ -50,6 +51,7 @@ export default async function NewGamePage({
   // The admin's own nickname pre-fills the organizer field (REQ-GAME-001).
   // `requireAdmin()` is already run by the admin layout; calling it here is how
   // the page gets the player row, not a second gate.
+  const city = await adminCity();
   const [admin, venues, capabilities, organizerPlayers, cookieStore] = await Promise.all([
     requireAdmin(),
     listVenues(),
@@ -95,6 +97,7 @@ export default async function NewGamePage({
 
       <Panel testId="admin-new-game" className="mt-5">
         <GameForm
+          city={city}
           action={createGameAction}
           venues={pickableVenues(venues, null)}
           defaultOrganizerName={admin.nickname}

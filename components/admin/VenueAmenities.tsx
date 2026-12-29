@@ -8,7 +8,12 @@ import {
   PITCH_AMENITIES,
   type Amenity,
 } from "@/lib/venues/amenities";
+import { isPlayllu } from "@/lib/brand";
 import { strings } from "@/lib/strings";
+
+/** Bangkok's venues brought these four; Hraj Fotbal's database refuses them. */
+const PLAYLLU_ONLY: readonly Amenity[] = ["organizer", "snacks", "changing_rooms", "towel_rental"];
+const offered = (key: Amenity) => isPlayllu() || !PLAYLLU_ONLY.includes(key);
 
 /**
  * What this pitch provides — the checkboxes behind the game page's "What's
@@ -118,7 +123,7 @@ export function VenueAmenities({
             {group.title}
           </legend>
           <div className="grid grid-cols-2 gap-2">
-            {group.keys.map((key) => (
+            {group.keys.filter(offered).map((key) => (
               <label
                 key={key}
                 className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-control border border-hairline bg-surface px-3 text-[13px] text-bone transition-colors hover:border-hairline-strong has-[:checked]:border-hairline-volt has-[:checked]:text-white"

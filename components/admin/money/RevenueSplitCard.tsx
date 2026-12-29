@@ -1,5 +1,5 @@
 import type { RevenueSplit } from "@/lib/admin/money/revenue";
-import { formatCzk } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
 import { strings } from "@/lib/strings";
 
 /**
@@ -25,7 +25,7 @@ export function RevenueSplitCard({ split }: { split: RevenueSplit }) {
           <div key={line.key} data-testid={`revenue-split-${line.key}`} className="min-w-0">
             <dt className="text-[11px] text-muted">{line.label}</dt>
             <dd className="m-0 font-display text-[length:clamp(18px,5vw,24px)] leading-none tabular-nums text-volt">
-              {formatCzk(line.czk)}
+              {formatAdminMoney(line.czk)}
             </dd>
           </div>
         ))}

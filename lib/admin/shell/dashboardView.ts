@@ -1,4 +1,5 @@
-import { DATE_LOCALE, DISPLAY_TIME_ZONE, formatCzk, formatDate } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
+import { DATE_LOCALE, DISPLAY_TIME_ZONE, formatDate } from "@/lib/format";
 import { strings } from "@/lib/strings";
 
 /**
@@ -39,13 +40,13 @@ export interface DashboardTile {
 }
 
 /**
- * `formatCzk`'s output with its currency split off — the figure and the unit
+ * `formatAdminMoney`'s output with its currency split off — the figure and the unit
  * as two strings, so the tile can draw "CZK" smaller. Split on the LAST space
- * rather than by naming the currency, so `formatCzk` stays the only place that
+ * rather than by naming the currency, so `formatAdminMoney` stays the only place that
  * spells it.
  */
 function money(amountCzk: number): { value: string; unit?: string } {
-  const formatted = formatCzk(amountCzk);
+  const formatted = formatAdminMoney(amountCzk);
   const at = formatted.lastIndexOf(" ");
   if (at < 0) return { value: formatted };
   return { value: formatted.slice(0, at), unit: formatted.slice(at + 1) };

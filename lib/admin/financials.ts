@@ -1,3 +1,5 @@
+import { inCity } from "@/lib/cities/query";
+import { adminCity } from "@/lib/admin/city";
 import { bucketByWeek, pragueMonth, type WeekBar } from "@/lib/admin/money/periods";
 import { playedGamesBetween } from "@/lib/admin/money/playedGames";
 import { chunk } from "@/lib/admin/money/readAll";
@@ -158,9 +160,10 @@ function weeklyRevenue(bounds: PeriodBounds, entries: readonly { at: string; czk
  */
 async function recentTransactions(limit: number): Promise<Transaction[]> {
   const service = createServiceRoleSupabaseClient();
-  const { data } = await service
-    .from("credit_ledger")
-    .select("id,delta_czk,reason,created_at,players(nickname)")
+  const { data } = await inCity(
+    service.from("credit_ledger").select("id,delta_czk,reason,created_at,players(nickname)"),
+    await adminCity(),
+  )
     .order("created_at", { ascending: false })
     .limit(limit);
 

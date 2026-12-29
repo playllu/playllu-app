@@ -1,6 +1,6 @@
 import { Panel } from "@/components/admin/ui/Panel";
 import type { WeekBar } from "@/lib/admin/financials";
-import { formatCzk } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
 import { strings } from "@/lib/strings";
 
 /**
@@ -34,7 +34,7 @@ export function WeeklyRevenuePanel({ weeks }: { weeks: WeekBar[] }) {
           <div key={week.label} className="flex h-full flex-1 flex-col justify-end">
             <div
               data-testid={`week-bar-${week.label}`}
-              title={formatCzk(week.revenueCzk)}
+              title={formatAdminMoney(week.revenueCzk)}
               className={`w-full rounded-control ${
                 week.revenueCzk > 0 && week.revenueCzk === peak ? "bg-volt" : "bg-volt/[.35]"
               }`}
@@ -50,7 +50,7 @@ export function WeeklyRevenuePanel({ weeks }: { weeks: WeekBar[] }) {
           <div key={week.label} className="min-w-0 flex-1 text-center">
             <div className="text-[10px] font-semibold uppercase tracking-[1px] text-muted">{week.label}</div>
             <div className="mt-[2px] text-[10px] leading-tight tabular-nums text-bone">
-              {formatCzk(week.revenueCzk)}
+              {formatAdminMoney(week.revenueCzk)}
             </div>
           </div>
         ))}

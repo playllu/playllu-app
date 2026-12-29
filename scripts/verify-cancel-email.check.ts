@@ -127,6 +127,7 @@ describe("game-cancelled fan-out (dry run)", () => {
     const recipients = await collectCancelledRecipients(service, ids.game);
     const summary = await fanOutGameCancelled({
       gameId: ids.game,
+      city: "prague",
       venue: `Cancel Evidence ${STAMP}`,
       startsAt: new Date(Date.now() + 5 * 86_400_000).toISOString(),
       gameUrl: "https://hrajfotbal.com/games",

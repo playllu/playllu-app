@@ -16,8 +16,8 @@ const RATE = PASS_REFERENCE_PRICE_CZK;
 
 describe("czkFromCredits", () => {
   it("converts whole credits at the ruling's rate", () => {
-    expect(czkFromCredits(2)).toBe(2 * RATE);
-    expect(czkFromCredits(1)).toBe(RATE);
+    expect(czkFromCredits(2, "prague")).toBe(2 * RATE);
+    expect(czkFromCredits(1, "prague")).toBe(RATE);
   });
 
   it("is the ruling's constant, not a literal of its own", () => {
@@ -26,16 +26,16 @@ describe("czkFromCredits", () => {
      * `PASS_REFERENCE_PRICE_CZK` and the whole product divides by it; a
      * hard-coded 150 here would keep passing on the day the price moves.
      */
-    expect(czkFromCredits(1)).toBe(PASS_REFERENCE_PRICE_CZK);
-    expect(czkFromCredits(7)).toBe(7 * PASS_REFERENCE_PRICE_CZK);
+    expect(czkFromCredits(1, "prague")).toBe(PASS_REFERENCE_PRICE_CZK);
+    expect(czkFromCredits(7, "prague")).toBe(7 * PASS_REFERENCE_PRICE_CZK);
   });
 });
 
 describe("creditsFromCzk", () => {
   it("counts whole credits a player can actually spend", () => {
-    expect(creditsFromCzk(3 * RATE)).toBe(3);
-    expect(creditsFromCzk(RATE)).toBe(1);
-    expect(creditsFromCzk(0)).toBe(0);
+    expect(creditsFromCzk(3 * RATE, "prague")).toBe(3);
+    expect(creditsFromCzk(RATE, "prague")).toBe(1);
+    expect(creditsFromCzk(0, "prague")).toBe(0);
   });
 
   it("FLOORS rather than rounds — a part credit buys no game", () => {
@@ -43,21 +43,21 @@ describe("creditsFromCzk", () => {
      * 149 CZK is not "one credit". Rounding up states a number the player
      * cannot spend, which is worse than stating a smaller true one.
      */
-    expect(creditsFromCzk(RATE - 1)).toBe(0);
-    expect(creditsFromCzk(2 * RATE - 1)).toBe(1);
+    expect(creditsFromCzk(RATE - 1, "prague")).toBe(0);
+    expect(creditsFromCzk(2 * RATE - 1, "prague")).toBe(1);
     // A ragged legacy balance, floored to what it can actually buy.
-    expect(creditsFromCzk(4460)).toBe(24);
+    expect(creditsFromCzk(4460, "prague")).toBe(24);
   });
 
   it("never goes negative", () => {
-    expect(creditsFromCzk(-RATE)).toBe(0);
+    expect(creditsFromCzk(-RATE, "prague")).toBe(0);
   });
 });
 
 describe("isWholeCredits", () => {
   it("recognises a clean balance", () => {
-    expect(isWholeCredits(0)).toBe(true);
-    expect(isWholeCredits(2 * RATE)).toBe(true);
+    expect(isWholeCredits(0, "prague")).toBe(true);
+    expect(isWholeCredits(2 * RATE, "prague")).toBe(true);
   });
 
   it("recognises a balance that does not divide", () => {
@@ -68,15 +68,15 @@ describe("isWholeCredits", () => {
      * right the first time somebody is granted an odd amount by hand.
      */
     for (const balance of [4460, 110, 50]) {
-      expect(isWholeCredits(balance), `${balance} read as clean`).toBe(false);
+      expect(isWholeCredits(balance, "prague"), `${balance} read as clean`).toBe(false);
     }
   });
 });
 
 describe("adminWallet", () => {
   it("shows credits alone when the balance divides cleanly", () => {
-    expect(adminWallet(3 * RATE)).toEqual({ credits: 3, remainderCzk: null });
-    expect(adminWallet(0)).toEqual({ credits: 0, remainderCzk: null });
+    expect(adminWallet(3 * RATE, "prague")).toEqual({ credits: 3, remainderCzk: null });
+    expect(adminWallet(0, "prague")).toEqual({ credits: 0, remainderCzk: null });
   });
 
   it("HANDLES THE RAGGED BALANCE INSTEAD OF ROUNDING A LIE", () => {
@@ -85,14 +85,14 @@ describe("adminWallet", () => {
      * has to be able to see. `remainderCzk` is what the surface prints as
      * subtext — never instead of the credit count, always beside it.
      */
-    expect(adminWallet(4460)).toEqual({ credits: 24, remainderCzk: 4460 });
-    expect(adminWallet(110)).toEqual({ credits: 0, remainderCzk: 110 });
-    expect(adminWallet(50)).toEqual({ credits: 0, remainderCzk: 50 });
+    expect(adminWallet(4460, "prague")).toEqual({ credits: 24, remainderCzk: 4460 });
+    expect(adminWallet(110, "prague")).toEqual({ credits: 0, remainderCzk: 110 });
+    expect(adminWallet(50, "prague")).toEqual({ credits: 0, remainderCzk: 50 });
   });
 
   it("round-trips a granted amount back to the credits that were typed", () => {
     for (const credits of [1, 2, 3, 10]) {
-      expect(adminWallet(czkFromCredits(credits))).toEqual({ credits, remainderCzk: null });
+      expect(adminWallet(czkFromCredits(credits, "prague"), "prague")).toEqual({ credits, remainderCzk: null });
     }
   });
 });

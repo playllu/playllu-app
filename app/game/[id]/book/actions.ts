@@ -12,7 +12,7 @@ import { getOwnCreditBalance } from "@/lib/booking/queries";
 import { toBookingErrorCode, type BookingErrorCode } from "@/lib/booking/errors";
 import { buildResumeUrl } from "@/lib/booking/resume";
 import { policy } from "@/lib/policy";
-import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/creditPrice";
+import { creditPrice } from "@/lib/cities/money";
 import { acceptedTerms } from "@/lib/legal/terms";
 import { termsAgreementWording } from "@/lib/legal/consentWording";
 import { recordOwnConsent } from "@/lib/legal/recordConsent";
@@ -150,8 +150,13 @@ export async function createBookingAction(
    * unchanged until then. Either counts as a live path — what must never
    * happen is Confirm being live with NEITHER behind it.
    */
-  const embedded = embeddedCheckoutEnabled();
-  const payUrl = stripeBookingUrl();
+  const supabase = await createServerSupabaseClient();
+  const { data: game } = await supabase.from("games").select("price_czk, city").eq("id", gameId).maybeSingle();
+  if (!game) return { status: "error", code: "GAME_NOT_FOUND" };
+
+  const embedded = embeddedCheckoutEnabled(game.city);
+  // The Payment Link is one fixed page in crowns: Prague's, or nobody's.
+  const payUrl = game.city === "prague" ? stripeBookingUrl() : null;
   if (online && !embedded && !payUrl) {
     return { status: "error", code: "INSUFFICIENT_PERMISSION" };
   }
@@ -191,20 +196,12 @@ export async function createBookingAction(
      * game spends no credit, so a wallet that cannot afford a credit must not
      * be refused a seat that costs nothing.
      */
-    const supabase = await createServerSupabaseClient();
-    const [balanceCzk, priceRow] = await Promise.all([
-      getOwnCreditBalance(),
-      supabase
-        .from("games")
-        .select("price_czk")
-        .eq("id", gameId)
-        .maybeSingle(),
-    ]);
-    const priceCzk = priceRow.data?.price_czk ?? null;
+    const balanceCzk = await getOwnCreditBalance(game.city);
+    const priceCzk = game.price_czk;
 
     // ~~A CREDIT IS A 90-MINUTE SEAT~~ — a Credit pays any game since round 40.
-    const seatsCredit = PASS_REFERENCE_PRICE_CZK * (guests + 1);
-    if (priceCzk === null || (priceCzk > 0 && balanceCzk < seatsCredit)) {
+    const seatsCredit = creditPrice(game.city) * (guests + 1);
+    if (priceCzk > 0 && balanceCzk < seatsCredit) {
       return { status: "error", code: "CREDIT_NEGATIVE_BLOCKED" };
     }
   }
@@ -400,7 +397,7 @@ async function dispatchBookingEmails(result: BookingResult): Promise<void> {
     if (!booking) return;
 
     const [{ data: game }, { data: player }] = await Promise.all([
-      supabase.from("games").select("id, venue, starts_at").eq("id", booking.game_id).maybeSingle(),
+      supabase.from("games").select("id, venue, starts_at, city").eq("id", booking.game_id).maybeSingle(),
       supabase.from("players").select("email, nickname").eq("id", booking.player_id).maybeSingle(),
     ]);
     if (!game || !player) return;
@@ -419,7 +416,7 @@ async function dispatchBookingEmails(result: BookingResult): Promise<void> {
         instantConfirmed,
         variableSymbol: booking.payment_code ?? undefined,
         spdString:
-          booking.payment_code && due > 0
+          booking.payment_code && due > 0 && game.city === "prague"
             ? buildSpdString({
                 iban: paymentIban(),
                 amountCzk: due,

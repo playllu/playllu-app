@@ -8,7 +8,8 @@ import {
 } from "@/app/admin/games/[id]/actions";
 import { PaymentBadge } from "@/components/admin/PaymentBadge";
 import type { AdminBookingRow } from "@/lib/admin/queries";
-import { formatCzk } from "@/lib/format";
+import { inCurrencyOf } from "@/lib/cities/money";
+import { formatMoney } from "@/lib/format";
 import { strings } from "@/lib/strings";
 
 const INITIAL: ConfirmPaymentState = { status: "idle" };
@@ -27,9 +28,11 @@ const INITIAL: ConfirmPaymentState = { status: "idle" };
 export function ConfirmPaymentRow({
   booking,
   gameId,
+  city,
 }: {
   booking: AdminBookingRow;
   gameId: string;
+  city: string;
 }) {
   const [state, formAction] = useActionState(confirmPaymentAction, INITIAL);
   const [showAmount, setShowAmount] = useState(false);
@@ -53,7 +56,7 @@ export function ConfirmPaymentRow({
                 {strings.admin.vsLabel} <span className="text-bone">{booking.paymentCode}</span> ·{" "}
               </>
             )}
-            {strings.admin.amountDueLabel} <span className="text-warn">{formatCzk(booking.amountDueCzk)}</span>
+            {strings.admin.amountDueLabel} <span className="text-warn">{formatMoney(booking.amountDueCzk, city)}</span>
           </div>
         </div>
 
@@ -63,7 +66,7 @@ export function ConfirmPaymentRow({
           {showAmount && (
             <label className="flex items-center gap-2">
               <span className="text-[10px] uppercase tracking-eyebrow text-muted">
-                {strings.admin.receivedLabel}
+                {inCurrencyOf(city, strings.admin.receivedLabel)}
               </span>
               <input
                 name="receivedAmount"
@@ -95,7 +98,7 @@ export function ConfirmPaymentRow({
             {state.creditIssuedCzk ? (
               <>
                 {" "}
-                {strings.admin.creditIssuedNotice} {formatCzk(state.creditIssuedCzk)}
+                {strings.admin.creditIssuedNotice} {formatMoney(state.creditIssuedCzk, city)}
               </>
             ) : null}
           </span>
@@ -103,7 +106,7 @@ export function ConfirmPaymentRow({
 
         {state.status === "underpaid" && (
           <span role="alert" data-testid="underpaid-result" className="text-[12px] text-bone">
-            {strings.admin.underpaidNotice} {formatCzk(state.shortfallCzk ?? 0)} — {strings.admin.underpaidHint}
+            {strings.admin.underpaidNotice} {formatMoney(state.shortfallCzk ?? 0, city)} — {strings.admin.underpaidHint}
           </span>
         )}
 

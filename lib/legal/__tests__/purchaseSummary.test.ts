@@ -32,7 +32,7 @@ describe("creditPurchaseSummary", () => {
 
     // Act
     const text = creditPurchaseSummary(
-      { credits: 1, amountCzk: 180, paidAt: PAID_AT, termsUrl: TERMS_URL },
+      { city: "prague", credits: 1, amountCzk: 180, paidAt: PAID_AT, termsUrl: TERMS_URL },
       "cs",
       t,
     );
@@ -53,7 +53,7 @@ describe("creditPurchaseSummary", () => {
 
     // Act
     const text = creditPurchaseSummary(
-      { credits: 5, amountCzk: 840, packageName: "Game Pass", paidAt: PAID_AT, termsUrl: TERMS_URL },
+      { city: "prague", credits: 5, amountCzk: 840, packageName: "Game Pass", paidAt: PAID_AT, termsUrl: TERMS_URL },
       "cs",
       t,
     );
@@ -65,6 +65,7 @@ describe("creditPurchaseSummary", () => {
   it("fits Stripe's 1200 characters in every language, with a twenty-Credit pass", () => {
     // Arrange
     const purchase = {
+      city: "prague",
       credits: 20,
       amountCzk: 2772,
       packageName: "Game Pass",
@@ -83,7 +84,7 @@ describe("creditPurchaseSummary", () => {
 
   it("leaves no slot unfilled in any language", () => {
     // Arrange
-    const purchase = { credits: 3, amountCzk: 540, paidAt: PAID_AT, termsUrl: TERMS_URL };
+    const purchase = { city: "prague", credits: 3, amountCzk: 540, paidAt: PAID_AT, termsUrl: TERMS_URL };
 
     // Act
     const texts = LOCALES.map((locale) =>

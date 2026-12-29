@@ -11,7 +11,7 @@ import { VenuePhotoUpload } from "@/components/admin/VenuePhotoUpload";
 import { Chevron } from "@/components/admin/venues/Chevron";
 import { VenuePitchCostForm } from "@/components/admin/venues/VenuePitchCostForm";
 import { pitchCostInForce, type PitchCostPair } from "@/lib/admin/venues/pitchCosts";
-import { formatCzk } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
 import type { Database, PitchSeason } from "@/lib/types/database";
 import { venueMapsHref } from "@/lib/venues/mapsHref";
 import { strings } from "@/lib/strings";
@@ -77,7 +77,7 @@ export function VenueCard({
               data-amount={costNow}
               className="shrink-0 text-small font-semibold tabular-nums text-bone"
             >
-              {formatCzk(costNow)}
+              {formatAdminMoney(costNow)}
             </span>
           )}
           <Chevron testId="venue-disclosure" />
@@ -90,7 +90,7 @@ export function VenueCard({
                 <SubHeading id={`venue-details-${venue.id}`}>
                   {strings.admin.pitch.detailsHeading}
                 </SubHeading>
-                <VenueForm venue={venue} canSetAddress={canSetAddress} mapHref={mapHref} />
+                <VenueForm city={venue.city} venue={venue} canSetAddress={canSetAddress} mapHref={mapHref} />
               </section>
 
               {pitch && (
@@ -101,7 +101,7 @@ export function VenueCard({
                   <SubHeading id={`venue-pitch-cost-${venue.id}`}>
                     {strings.admin.pitch.costHeading}
                   </SubHeading>
-                  <VenuePitchCostForm venueId={venue.id} costs={pitch.costs} season={pitch.season} />
+                  <VenuePitchCostForm venueId={venue.id} city={venue.city} costs={pitch.costs} season={pitch.season} />
                 </section>
               )}
             </div>

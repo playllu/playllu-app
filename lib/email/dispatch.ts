@@ -67,6 +67,7 @@ export const TEMPLATE_BY_EVENT: Record<DispatchableEvent, TemplateId> = {
 
 /** Everything any template might need. Unused fields stay undefined. */
 export interface DispatchContext {
+  city: string;
   nickname: string;
   venue: string;
   startsAt: string;
@@ -139,13 +140,14 @@ export function renderTemplate(
 ): RenderedEmail {
   const game: GameFacts = {
     venue: ctx.venue,
+    city: ctx.city,
     startsAt: ctx.startsAt,
     durationMinutes: ctx.durationMinutes ?? null,
     mapsUrl: ctx.mapsUrl ?? null,
     address: ctx.address ?? null,
     gameUrl: ctx.gameUrl,
   };
-  const creditsReturned = creditsFromCzk(ctx.creditCzk ?? 0);
+  const creditsReturned = creditsFromCzk(ctx.creditCzk ?? 0, ctx.city);
 
   switch (template) {
     case "spot_held":
@@ -292,6 +294,7 @@ export interface CancelledRecipient {
 }
 
 export interface FanOutInput {
+  city: string;
   gameId: string;
   venue: string;
   startsAt: string;
@@ -362,6 +365,7 @@ export async function fanOutGameCancelled(input: FanOutInput): Promise<FanOutSum
     const context: DispatchContext = {
       nickname: recipient.nickname,
       venue: input.venue,
+      city: input.city,
       startsAt: input.startsAt,
       gameUrl: input.gameUrl,
       accountUrl: input.accountUrl,

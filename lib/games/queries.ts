@@ -1,3 +1,5 @@
+import { isPlayllu } from "@/lib/brand";
+import { CITY_MONEY, cityMoney } from "@/lib/cities/money";
 import { parseGameRef } from "@/lib/games/link";
 import { canOfferCancel, isCancellationRefundable } from "@/lib/booking/badges";
 import { isWithinVisibleDays } from "@/lib/games/days";
@@ -128,6 +130,8 @@ const MINUTE_MS = 60_000;
 /** Games that can kick off inside the longest game's length — far more than ever do. */
 const FINISHED_HEADROOM = 10;
 
+const CITIES_BEYOND_PRAGUE = Object.keys(CITY_MONEY).filter((slug) => slug !== "prague");
+
 /**
  * Upcoming publicly-visible games, soonest first — and only as far ahead as
  * players see the schedule (`policy.schedule.visibleDays`: today and the next
@@ -148,7 +152,7 @@ const FINISHED_HEADROOM = 10;
  */
 export async function listUpcomingGames(
   limit: number | null = 20,
-  /** One city's games. Without it, every city's: Hraj Fotbal has only Prague. */
+  /** One city's games. Without it, every city's, except on Hraj Fotbal, which is Prague's site. */
   city?: string,
 ): Promise<UpcomingGames> {
   const supabase = await createServerSupabaseClient();
@@ -178,6 +182,8 @@ export async function listUpcomingGames(
     .order("starts_at", { ascending: true });
 
   if (city) query = query.eq("city", city);
+  // After a step back to Hraj Fotbal, Bangkok's games are still in the database.
+  else if (!isPlayllu()) query = query.not("city", "in", `(${CITIES_BEYOND_PRAGUE.join(",")})`);
 
   // Headroom for the games that kicked off and have since finished, which
   // the cut below drops — they come first in kick-off order.
@@ -188,7 +194,7 @@ export async function listUpcomingGames(
   if (error || !data) return { games: [], now };
 
   const kept = data.filter(
-    (game) => !hasFinished(game.starts_at, game.duration_minutes, now) && isWithinVisibleDays(game.starts_at, now),
+    (game) => !hasFinished(game.starts_at, game.duration_minutes, now) && isWithinVisibleDays(game.starts_at, now, undefined, cityMoney(game.city).timeZone),
   );
   const games = limit === null ? kept : kept.slice(0, limit);
 

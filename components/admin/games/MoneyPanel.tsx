@@ -6,7 +6,7 @@ import { Panel } from "@/components/admin/ui/Panel";
 import type { GameEconomics, GamePitchCost } from "@/lib/admin/economics";
 import { breakEvenOutlook } from "@/lib/admin/games/breakEven";
 import { formatSeats } from "@/lib/admin/seatBar";
-import { formatCzk } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
 import { strings } from "@/lib/strings";
 
 const hub = strings.admin.gamesHub;
@@ -27,11 +27,13 @@ function seatsLabel(seats: number): string {
  */
 export function MoneyPanel({
   gameId,
+  city,
   economics,
   pitch,
   upcoming,
 }: {
   gameId: string;
+  city: string;
   economics: GameEconomics;
   /** The game's pitch cost and whether an admin set it; null for a game with none. */
   pitch: GamePitchCost | null;
@@ -50,10 +52,10 @@ export function MoneyPanel({
       key: kind,
       label: `${strings.admin.seatKinds[kind]} · ${seatsLabel(seats)}`,
       value: czk,
-      display: formatCzk(czk),
+      display: formatAdminMoney(czk),
     }));
   if (economics.keptCzk > 0) {
-    split.push({ key: "kept", label: hub.kept, value: economics.keptCzk, display: formatCzk(economics.keptCzk) });
+    split.push({ key: "kept", label: hub.kept, value: economics.keptCzk, display: formatAdminMoney(economics.keptCzk) });
   }
 
   return (
@@ -69,7 +71,7 @@ export function MoneyPanel({
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-small text-muted">{hub.revenue}</span>
         <span data-testid="game-revenue" className="font-display text-[28px] leading-none tabular-nums text-white">
-          {formatCzk(economics.revenueCzk)}
+          {formatAdminMoney(economics.revenueCzk)}
         </span>
       </div>
       <div className="mt-3">
@@ -84,7 +86,7 @@ export function MoneyPanel({
               <span className="block text-[11px] text-faint">{hub.owedHint}</span>
             </dt>
             <dd data-testid="game-owed" className="m-0 text-right tabular-nums text-warn">
-              {formatCzk(economics.owedCzk)}
+              {formatAdminMoney(economics.owedCzk)}
             </dd>
           </>
         )}
@@ -104,7 +106,7 @@ export function MoneyPanel({
           )}
         </dt>
         <dd data-testid="game-pitch-cost" className="m-0 text-right tabular-nums text-bone">
-          {economics.pitchCostCzk === null ? hub.noPitchCost : `− ${formatCzk(economics.pitchCostCzk)}`}
+          {economics.pitchCostCzk === null ? hub.noPitchCost : `− ${formatAdminMoney(economics.pitchCostCzk)}`}
         </dd>
 
         {economics.profitCzk !== null && (
@@ -136,7 +138,7 @@ export function MoneyPanel({
       {economics.pitchCostCzk === null && !pitch && (
         <p className="mt-3 text-[12px] text-muted">{hub.pitchCostNone}</p>
       )}
-      <PitchCostForm gameId={gameId} costCzk={pitch?.costCzk ?? null} setByHand={pitch?.setByHand ?? false} />
+      <PitchCostForm gameId={gameId} city={city} costCzk={pitch?.costCzk ?? null} setByHand={pitch?.setByHand ?? false} />
     </Panel>
   );
 }

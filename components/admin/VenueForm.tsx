@@ -33,10 +33,13 @@ const INITIAL: VenueFormState = { status: "idle" };
  * ENGLISH, like the rest of the panel (R22).
  */
 export function VenueForm({
+  city,
   venue,
   canSetAddress = false,
   mapHref = null,
 }: {
+  /** Where a new venue is. A venue keeps its city once it has games. */
+  city: string;
   venue?: {
     id: string;
     name: string;
@@ -63,6 +66,7 @@ export function VenueForm({
   return (
     <form action={formAction} data-testid={isEdit ? "venue-edit-form" : "venue-create-form"}>
       {isEdit && <input type="hidden" name="venueId" value={venue.id} />}
+      <input type="hidden" name="city" value={city} />
 
       <div className={`grid gap-4 ${isEdit ? "" : "md:grid-cols-2 md:gap-x-6"}`}>
         <div className="min-w-0">

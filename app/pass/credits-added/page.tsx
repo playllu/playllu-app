@@ -9,7 +9,9 @@ import { createServerSupabaseClient } from "@/lib/supabase/clients";
 import { getOwnCreditBalance } from "@/lib/booking/queries";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 import { creditsLabel } from "@/lib/pass/credits";
-import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/queries";
+import { cityMoney, creditPrice } from "@/lib/cities/money";
+import { currentCity } from "@/lib/cities/server";
+import { isPlayllu } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -34,10 +36,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * screen, and it comes from the same place that screen reads — `SUM(delta_czk)`
  * over their own rows, which is the authority.
  *
- * `?topup=` IS NOT READ, AND THAT IS ON PURPOSE. The return page passes it so
- * the URL says what happened, and a later receipt view has a row to open. But
- * nothing here depends on it, so this page is also the landing for any future
- * in-app credit grant — an admin issuing credit, a cancellation refund — with
+ * `?topup=` SAYS ONLY WHICH CITY the pass was for, because Credits are counted
+ * per city. Without it the page answers for the reader's own city, so it is
+ * also the landing for any future in-app credit grant — an admin issuing credit, a cancellation refund — with
  * no purchase to point at. A page that required a purchase id could not do
  * that job.
  *
@@ -54,16 +55,17 @@ export default async function CreditsAddedPage({
   const query = searchParams ? await searchParams : {};
   const purchase = await passPurchaseEvent(query);
 
+  const city = await purchasedIn(query.topup);
   const [t, locale, balanceCzk] = await Promise.all([
     getStrings(),
     getLocale(),
-    getOwnCreditBalance(),
+    getOwnCreditBalance(city),
   ]);
 
   // Floored, like every other credit count in the product: telling somebody
   // they have five when they can pay for four is a promise the booking path
   // refuses at the moment they are counting on it.
-  const credits = Math.floor(Math.max(0, balanceCzk) / PASS_REFERENCE_PRICE_CZK);
+  const credits = Math.floor(Math.max(0, balanceCzk) / creditPrice(city));
 
   return (
     <main className="relative z-10 mx-auto w-full max-w-shell px-gutter pb-16 pt-24">
@@ -126,22 +128,33 @@ async function passPurchaseEvent(query: Record<string, string | string[] | undef
   const supabase = await createServerSupabaseClient();
   const { data } = await supabase
     .from("credit_topups")
-    .select("id, player_id, status, amount_czk, received_amount_czk, pass_games, stripe_session_id")
+    .select("id, player_id, status, amount_czk, received_amount_czk, pass_games, stripe_session_id, city")
     .eq("id", topupId)
     .maybeSingle();
   if (!data || data.status !== "confirmed") return null;
   const value = Number(data.received_amount_czk ?? data.amount_czk);
   const games = data.pass_games;
   const eventId = data.stripe_session_id ?? data.id;
-  await queueCapiEvent({ name: "Purchase", eventId, playerId: data.player_id, path: "/pass/credits-added", value });
+  await queueCapiEvent({ name: "Purchase", eventId, playerId: data.player_id, path: "/pass/credits-added", value, city: data.city });
   return {
     event: "purchase",
     event_id: eventId,
     ecommerce: {
       transaction_id: eventId,
       value,
-      currency: "CZK",
+      currency: cityMoney(data.city).currency,
       items: [{ item_id: games ? `pass_${games}` : "credit_topup", item_name: games ? `${games}-game pass` : "Credit top-up", item_category: "pass", price: value, quantity: 1 }],
     },
   };
+}
+
+/** The city of the pass just bought; RLS shows the row only to its owner. */
+async function purchasedIn(topup: string | string[] | undefined): Promise<string> {
+  if (!isPlayllu()) return "prague";
+  if (typeof topup === "string") {
+    const supabase = await createServerSupabaseClient();
+    const { data } = await supabase.from("credit_topups").select("city").eq("id", topup).maybeSingle();
+    if (data) return data.city;
+  }
+  return (await currentCity())?.slug ?? "prague";
 }

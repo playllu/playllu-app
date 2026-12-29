@@ -2,13 +2,13 @@ import Link from "next/link";
 import { CancelBookingForm } from "@/components/CancelBookingForm";
 import { WaitlistButton } from "@/components/WaitlistButton";
 import { isPlayllu } from "@/lib/brand";
-import { formatCzk, formatGameDateTime, formatTime } from "@/lib/format";
+import { formatMoney, formatGameDateTime, formatTime } from "@/lib/format";
 import { claimBarState, type ClaimBarFacts } from "@/lib/games/claimBar";
 import { LeaveWaitlistControl } from "@/components/game/LeaveWaitlistControl";
 import { appCapabilities } from "@/lib/db/capabilities";
 import { refundCutoffHours } from "@/lib/policy/refundCutoff";
 import { creditsLabel } from "@/lib/pass/credits";
-import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/queries";
+import { creditPrice } from "@/lib/cities/money";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 
 /**
@@ -69,6 +69,7 @@ const INNER = `mx-auto flex w-full max-w-shell items-center gap-4 px-gutter py-3
 
 export async function ClaimBar({
   gameId,
+  city,
   bookingId,
   priceCzk,
   startsAt,
@@ -76,6 +77,8 @@ export async function ClaimBar({
   facts,
 }: {
   gameId: string;
+  /** Its currency, its Credit and its clock. */
+  city: string;
   /** The viewer's own booking, when they hold one — needed by cancel. */
   bookingId: string | null;
   priceCzk: number;
@@ -138,8 +141,8 @@ export async function ClaimBar({
       data-testid="claim-bar-price"
       className={`shrink-0 font-display text-[22px] leading-none text-bone ${isPlayllu() ? "md:text-[42px]" : ""}`}
     >
-      {formatCzk(priceCzk)}
-      {priceCzk === PASS_REFERENCE_PRICE_CZK && (
+      {formatMoney(priceCzk, city)}
+      {priceCzk === creditPrice(city) && (
         <span data-testid="claim-bar-price-credit" className="ml-1 text-small font-normal text-muted">
           {`/ ${creditsLabel(1, locale, t)}`}
         </span>
@@ -165,7 +168,7 @@ export async function ClaimBar({
     case "started":
       right = note(
         "claim-bar-started",
-        t.booking.barKickedOffAt.replace("{time}", formatTime(startsAt)),
+        t.booking.barKickedOffAt.replace("{time}", formatTime(startsAt, undefined, city)),
         "text-faint",
       );
       break;
@@ -192,7 +195,7 @@ export async function ClaimBar({
     case "holding-unpaid":
       left = (
         <span data-testid="claim-bar-due" className="shrink-0 text-body-lg font-bold text-warn">
-          {t.booking.barAmountDue.replace("{amount}", formatCzk(state.amountDueCzk))}
+          {t.booking.barAmountDue.replace("{amount}", formatMoney(state.amountDueCzk, city))}
         </span>
       );
       right = state.canCancel ? (
@@ -275,7 +278,7 @@ export async function ClaimBar({
     >
       <div className={INNER}>
         {left}
-        {isPlayllu() && <p className="m-0 hidden text-body font-bold text-bone md:block">{formatGameDateTime(startsAt, locale)}</p>}
+        {isPlayllu() && <p className="m-0 hidden text-body font-bold text-bone md:block">{formatGameDateTime(startsAt, locale, city)}</p>}
         {right}
       </div>
     </footer>

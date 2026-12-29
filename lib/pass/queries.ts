@@ -1,5 +1,7 @@
 import { isPlayllu } from "@/lib/brand";
-import { PASS_REFERENCE_PRICE_CZK } from "@/lib/pass/creditPrice";
+import { creditPrice } from "@/lib/cities/money";
+import { inCity } from "@/lib/cities/query";
+import { policy } from "@/lib/policy";
 import { createServerSupabaseClient } from "@/lib/supabase/clients";
 
 /**
@@ -14,11 +16,12 @@ import { createServerSupabaseClient } from "@/lib/supabase/clients";
  */
 
 export interface PassTier {
+  city: string;
   games: number;
   priceCzk: number;
   creditedCzk: number;
-  /** Null = never expires. Only the 1-game tier. */
-  expiresMonths: number | null;
+  /** How long its Credits last. */
+  validityDays: number;
   /** What one game works out at. The number the offer is actually judged on. */
   perGameCzk: number;
   /** `creditedCzk - priceCzk`. Zero on the 1-game tier, and that is the point. */
@@ -26,33 +29,39 @@ export interface PassTier {
 }
 
 export interface CreditBatch {
+  city: string;
   batchId: string;
   originalCzk: number;
   remainingCzk: number;
   expiresAt: string;
 }
 
-export async function listPassTiers(): Promise<PassTier[]> {
+export async function listPassTiers(city: string): Promise<PassTier[]> {
   const supabase = await createServerSupabaseClient();
 
-  const { data, error } = await supabase
-    .from("pass_tiers")
-    .select("games, price_czk, credited_czk, expires_months")
-    .order("games", { ascending: true });
+  // `*`: `city` and `validity_days` exist once 20261229100000 has run.
+  const { data, error } = await inCity(supabase.from("pass_tiers").select("*"), city).order("games", {
+    ascending: true,
+  });
 
   if (error || !data) return [];
 
   return data.map((row) => ({
+    city,
     games: row.games,
     priceCzk: row.price_czk,
     creditedCzk: row.credited_czk,
-    expiresMonths: row.expires_months,
-    // Rounded to a whole crown for display. Every current tier divides
+    validityDays: row.validity_days ?? policy.credits.validityDays,
+    // Rounded to a whole unit for display. Every current tier divides
     // exactly; the rounding is here so a future one that does not cannot
     // render "139.99999".
     perGameCzk: Math.round(row.price_czk / row.games),
     savingCzk: row.credited_czk - row.price_czk,
   }));
+}
+
+export async function passTier(city: string, games: number): Promise<PassTier | null> {
+  return (await listPassTiers(city)).find((tier) => tier.games === games) ?? null;
 }
 
 /**
@@ -73,27 +82,13 @@ export async function listMyBatches(): Promise<CreditBatch[]> {
     // have I got" rather than "what did I have".
     .filter((row) => row.remaining_czk > 0)
     .map((row) => ({
+      city: row.city ?? "prague",
       batchId: row.batch_id,
       originalCzk: row.original_czk,
       remainingCzk: row.remaining_czk,
       expiresAt: row.expires_at,
     }));
 }
-
-/**
- * The reference price the tiers are built on.
- *
- * NOT A PRICE ANYONE IS EVER CHARGED — `games.price_czk` is the only thing the
- * booking path reads. This exists so "≈ 5 games" can be computed, and it is
- * exported so the number appears once rather than in each caller.
- */
-/*
- * RE-EXPORTED, NOT DEFINED HERE (round 16, item 20). It moved to
- * `lib/pass/creditPrice.ts` because this module opens a server Supabase client
- * — so a CLIENT component importing the constant from here dragged
- * `next/headers` across the boundary. Existing callers are unchanged.
- */
-export { PASS_REFERENCE_PRICE_CZK };
 
 /**
  * The tier the pass page tags "Most popular".
@@ -103,7 +98,10 @@ export { PASS_REFERENCE_PRICE_CZK };
  * openly a recommendation. Named here rather than compared inline so the day
  * it becomes a real number, there is one place to change.
  */
-export const MOST_POPULAR_GAMES = isPlayllu() ? 15 : 12;
+export function mostPopularGames(tiers: readonly PassTier[]): number {
+  // Playllu's design tags 15; a city that does not sell it (Bangkok) falls back to 12.
+  return isPlayllu() && tiers.some((tier) => tier.games === 15) ? 15 : 12;
+}
 
 /**
  * The best discount any tier offers, as a whole percent, floored.
@@ -119,7 +117,7 @@ export const MOST_POPULAR_GAMES = isPlayllu() ? 15 : 12;
  */
 export function bestDiscountPercent(tiers: PassTier[]): number {
   const best = tiers.reduce((max, tier) => {
-    const anchor = tier.games * PASS_REFERENCE_PRICE_CZK;
+    const anchor = tier.games * creditPrice(tier.city);
     if (anchor <= 0) return max;
     return Math.max(max, ((anchor - tier.priceCzk) / anchor) * 100);
   }, 0);
@@ -139,6 +137,6 @@ export function bestDiscountPercent(tiers: PassTier[]): number {
  * Floored, never rounded up. Telling someone they have five games left when
  * they have four and a half is the one direction this must not err in.
  */
-export function gamesEquivalent(amountCzk: number): number {
-  return Math.floor(Math.max(0, amountCzk) / PASS_REFERENCE_PRICE_CZK);
+export function gamesEquivalent(amountCzk: number, city: string): number {
+  return Math.floor(Math.max(0, amountCzk) / creditPrice(city));
 }

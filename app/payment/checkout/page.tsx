@@ -5,13 +5,13 @@ import { EmbeddedCheckoutFrame } from "@/components/payment/EmbeddedCheckoutFram
 import { CheckoutTermsGate } from "@/components/payment/CheckoutTermsGate";
 import { requireCurrentPlayer } from "@/lib/auth/session";
 import { getLocale, getStrings } from "@/lib/i18n/server";
-import {
-  createEmbeddedSession,
-  embeddedCheckoutEnabled,
-} from "@/lib/payments/embeddedCheckout";
+import { createEmbeddedSession } from "@/lib/payments/embeddedCheckout";
+import { stripeAccount } from "@/lib/payments/stripeAccount";
+import { passHref } from "@/lib/pass/href";
+import { passTier } from "@/lib/pass/queries";
 import { siteUrl } from "@/lib/site";
 import { createServerSupabaseClient } from "@/lib/supabase/clients";
-import { formatCzk, formatGameDateTime } from "@/lib/format";
+import { formatGameDateTime, formatMoney } from "@/lib/format";
 import { TERMS_VERSION } from "@/lib/legal";
 import { termsAgreementWording } from "@/lib/legal/consentWording";
 import { fillTemplate } from "@/lib/i18n/template";
@@ -87,20 +87,13 @@ export default async function CheckoutPage({
     requireCurrentPlayer(),
   ]);
 
-  /*
-   * NOT ENABLED IS NOT AN ERROR PAGE. Somebody could reach this URL from a
-   * stale tab after the keys were removed, and the right answer is the flow
-   * that still works — not a dead end. `/games` for a booking, `/pass` for a
-   * tier.
-   */
-  if (!embeddedCheckoutEnabled()) {
-    redirect(gameId || addGuestsBookingId ? "/games" : "/pass");
-  }
-
   const supabase = await createServerSupabaseClient();
   const origin = await siteUrl();
   const returnUrl = `${origin}/payment/return?session_id={CHECKOUT_SESSION_ID}`;
 
+  /** Where the game or pass is: it picks the currency and the Stripe account. */
+  let city: string;
+  let validityDays: number | null = null;
   let line: { name: string; description?: string; amountCzk: number };
   let reference: string;
   let backHref: string;
@@ -134,11 +127,11 @@ export default async function CheckoutPage({
 
     const { data: gameRow } = await supabase
       .from("games")
-      .select("id, venue, price_czk, starts_at")
+      .select("id, venue, price_czk, starts_at, city")
       .eq("id", booking.game_id)
       .maybeSingle();
     const game = gameRow as
-      | { id: string; venue: string; price_czk: number; starts_at: string }
+      | { id: string; venue: string; price_czk: number; starts_at: string; city: string }
       | null;
     if (!game) notFound();
 
@@ -151,11 +144,12 @@ export default async function CheckoutPage({
       description: t.payment.checkoutSeats.replace("{seats}", String(guests)),
       amountCzk: game.price_czk * guests,
     };
+    city = game.city;
     reference = booking.id;
     backHref = `/game/${game.id}`;
     credits = guests;
     reservation = {
-      when: formatGameDateTime(game.starts_at, locale),
+      when: formatGameDateTime(game.starts_at, locale, game.city),
       venue: game.venue,
       credits: guests,
       cutoffHours: await refundCutoffHours(),
@@ -163,7 +157,7 @@ export default async function CheckoutPage({
   } else if (gameId) {
     const { data: gameRow } = await supabase
       .from("games")
-      .select("id, venue, status, price_czk, capacity, starts_at")
+      .select("id, venue, status, price_czk, capacity, starts_at, city")
       .eq("id", gameId)
       .maybeSingle();
 
@@ -175,6 +169,7 @@ export default async function CheckoutPage({
           price_czk: number;
           capacity: number;
           starts_at: string;
+          city: string;
         }
       | null;
 
@@ -210,11 +205,12 @@ export default async function CheckoutPage({
       description: t.payment.checkoutSeats.replace("{seats}", String(seats)),
       amountCzk: partyAmountCzk(game.price_czk, guests),
     };
+    city = game.city;
     reference = game.id;
     backHref = `/game/${game.id}`;
     credits = seats;
     reservation = {
-      when: formatGameDateTime(game.starts_at, locale),
+      when: formatGameDateTime(game.starts_at, locale, game.city),
       venue: game.venue,
       credits: seats,
       cutoffHours: await refundCutoffHours(),
@@ -222,7 +218,7 @@ export default async function CheckoutPage({
   } else {
     const { data } = await supabase
       .from("credit_topups")
-      .select("id, player_id, status, amount_czk, pass_games")
+      .select("id, player_id, status, amount_czk, pass_games, city")
       .eq("id", passId!)
       .maybeSingle();
 
@@ -233,11 +229,12 @@ export default async function CheckoutPage({
           status: string;
           amount_czk: number;
           pass_games: number | null;
+          city: string;
         }
       | null;
 
     if (!topup || topup.player_id !== player.id) notFound();
-    if (topup.status !== "pending") redirect("/pass");
+    if (topup.status !== "pending") redirect(passHref(topup.city));
 
     /*
      * THE PRICE COMES FROM THE ROW, WHICH CAME FROM THE LIVE TIER TABLE.
@@ -254,12 +251,23 @@ export default async function CheckoutPage({
       ),
       amountCzk: topup.amount_czk,
     };
+    city = topup.city;
+    validityDays = topup.pass_games ? ((await passTier(city, topup.pass_games))?.validityDays ?? null) : null;
     reference = topup.id;
-    backHref = "/pass";
+    backHref = passHref(city);
     credits = topup.pass_games ?? 0;
   }
 
+  /*
+   * NO KEYS FOR THIS CITY, NO FORM, and that is not an error page: somebody can
+   * arrive from a stale tab, and the game or the passes still work. Never
+   * another city's account: see `lib/payments/stripeAccount.ts`.
+   */
+  const account = stripeAccount(city);
+  if (!account) redirect(backHref);
+
   const session = await createEmbeddedSession({
+    city,
     line,
     reference,
     kind: gameId || addGuestsBookingId ? "booking" : "pass",
@@ -271,8 +279,10 @@ export default async function CheckoutPage({
     legal: {
       summary: creditPurchaseSummary(
         {
+          city,
           credits,
           amountCzk: line.amountCzk,
+          validityDays,
           ...(passId ? { packageName: t.pass.panelTitle } : {}),
           paidAt: new Date(),
           termsUrl: `${origin}/terms`,
@@ -379,7 +389,7 @@ export default async function CheckoutPage({
         data-testid="checkout-amount"
         className="mt-2 font-display text-title uppercase leading-none text-volt"
       >
-        {formatCzk(line.amountCzk)}
+        {formatMoney(line.amountCzk, city)}
       </p>
       <p className="mt-1 text-[13px] leading-snug text-muted">{line.description}</p>
 
@@ -410,13 +420,13 @@ export default async function CheckoutPage({
         {session.termsInStripe ? (
           <EmbeddedCheckoutFrame
             clientSecret={session.clientSecret}
-            publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!}
+            publishableKey={account.publishableKey}
           />
         ) : (
           <CheckoutTermsGate label={termsAgreementWording(t)} lockedHint={t.purchase.lockedHint}>
             <EmbeddedCheckoutFrame
               clientSecret={session.clientSecret}
-              publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!}
+              publishableKey={account.publishableKey}
             />
           </CheckoutTermsGate>
         )}

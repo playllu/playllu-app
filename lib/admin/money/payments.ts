@@ -1,3 +1,4 @@
+import { ofAdminCity } from "@/lib/admin/money/ofAdminCity";
 import { readAllPages, readByIds } from "@/lib/admin/money/readAll";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
 
@@ -53,8 +54,10 @@ export async function paymentsBetween(bounds: PaymentBounds): Promise<Payment[]>
   }
   if (paidAt.size === 0) return [];
 
-  const bookings = await readByIds("paid bookings", [...paidAt.keys()], (ids) =>
-    service.from("bookings").select("id,price_czk,credit_applied_czk").in("id", ids),
+  const bookings = await ofAdminCity(
+    await readByIds("paid bookings", [...paidAt.keys()], (ids) =>
+      service.from("bookings").select("id,game_id,price_czk,credit_applied_czk").in("id", ids),
+    ),
   );
 
   return bookings.flatMap((booking) => {

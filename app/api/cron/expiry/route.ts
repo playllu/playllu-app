@@ -75,7 +75,7 @@ export async function GET(request: Request) {
     releasedGames.add(booking.game_id);
 
     const [{ data: game }, { data: player }] = await Promise.all([
-      supabase.from("games").select("id, venue, starts_at").eq("id", booking.game_id).maybeSingle(),
+      supabase.from("games").select("id, venue, starts_at, city").eq("id", booking.game_id).maybeSingle(),
       supabase.from("players").select("email, nickname").eq("id", booking.player_id).maybeSingle(),
     ]);
 

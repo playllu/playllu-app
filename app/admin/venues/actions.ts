@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { STABLE_TAGS } from "@/lib/db/stableRead";
+import { isAdminCity } from "@/lib/admin/city";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import {
   isMapsUrl,
@@ -142,6 +143,12 @@ export async function createVenueAction(
   });
 
   if (error) return { status: "error", message: toAdminErrorMessage(error.message) };
+
+  const city = formData.get("city");
+  if (typeof created === "string" && isAdminCity(city) && city !== "prague") {
+    const { error: cityError } = await supabase.rpc("set_venue_city", { p_venue_id: created, p_city: city });
+    if (cityError) return { status: "error", message: toAdminErrorMessage(cityError.message), venueId: created };
+  }
 
   if (typeof created === "string") {
     const addressError = await saveVenueAddress(supabase, created, formData);

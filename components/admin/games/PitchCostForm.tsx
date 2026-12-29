@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { setPitchCostAction, type PitchCostState } from "@/app/admin/games/[id]/actions";
+import { inCurrencyOf } from "@/lib/cities/money";
 import { strings } from "@/lib/strings";
 
 const hub = strings.admin.gamesHub;
@@ -22,10 +23,12 @@ const INITIAL: PitchCostState = { status: "idle" };
  */
 export function PitchCostForm({
   gameId,
+  city,
   costCzk,
   setByHand,
 }: {
   gameId: string;
+  city: string;
   /** The cost now, or null for a game with none. */
   costCzk: number | null;
   setByHand: boolean;
@@ -37,7 +40,7 @@ export function PitchCostForm({
     <form action={formAction} data-testid="pitch-cost-form" className="mt-4">
       <input type="hidden" name="gameId" value={gameId} />
       <label htmlFor="pitch-cost-input" className="block text-[10px] uppercase tracking-eyebrow text-muted">
-        {hub.pitchCostLabel}
+        {inCurrencyOf(city, hub.pitchCostLabel)}
       </label>
       <div className="mt-1 flex gap-2">
         <input

@@ -121,7 +121,8 @@ export async function addGuestsAction(
    * Stripe has issued a session, and the WEBHOOK adds the guests under the
    * game's lock once money has arrived.
    */
-  if (!embeddedCheckoutEnabled()) {
+  const { data: game } = await supabase.from("games").select("city").eq("id", gameId).maybeSingle();
+  if (!game || !embeddedCheckoutEnabled(game.city)) {
     return { status: "error", code: "FAILED" };
   }
 

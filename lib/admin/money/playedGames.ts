@@ -1,3 +1,5 @@
+import { inCity } from "@/lib/cities/query";
+import { adminCity } from "@/lib/admin/city";
 import { readAllPages } from "@/lib/admin/money/readAll";
 import { hasFinished } from "@/lib/games/duration";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
@@ -42,12 +44,16 @@ export async function playedGamesBetween(
   const nowIso = new Date(now).toISOString();
   const until = bounds.to && bounds.to < nowIso ? bounds.to : nowIso;
 
+  const city = await adminCity();
   const rows = await readAllPages("played games", (from, to) => {
-    let query = service
-      .from("games")
-      .select("id,status,starts_at,duration_minutes,venue,price_czk")
-      .in("status", [...PLAYABLE_STATUSES])
-      .lt("starts_at", until);
+    let query = inCity(
+      service
+        .from("games")
+        .select("id,status,starts_at,duration_minutes,venue,price_czk")
+        .in("status", [...PLAYABLE_STATUSES])
+        .lt("starts_at", until),
+      city,
+    );
     if (bounds.from) query = query.gte("starts_at", bounds.from);
     return query.order("starts_at", { ascending: false }).order("id").range(from, to);
   });

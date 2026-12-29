@@ -63,7 +63,7 @@ export async function GET(
   const label = `${venueDisplayName(
     game.venue,
     effectivePitchName(game.pitch_name, venueRow?.pitch_name),
-  )} · ${formatGameDateTime(game.starts_at)}`;
+  )} · ${formatGameDateTime(game.starts_at, undefined, game.city)}`;
 
   const target = new URL(`https://wa.me/${digits}`);
   target.searchParams.set(

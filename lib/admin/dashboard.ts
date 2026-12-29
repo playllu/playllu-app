@@ -1,3 +1,5 @@
+import { inCity } from "@/lib/cities/query";
+import { adminCity } from "@/lib/admin/city";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
 import { countSeatsTaken } from "@/lib/admin/queries";
 import { getGameEconomics } from "@/lib/admin/economics";
@@ -24,6 +26,7 @@ import { statRange } from "@/lib/stats/window";
 export interface DashboardGameRow {
   id: string;
   venue: string;
+  city: string;
   startsAt: string;
   capacity: number;
   booked: number;
@@ -124,11 +127,14 @@ export async function getAdminDashboard({
      * board is, and that needs each game's seats — one batched counter call
      * over a list that is a few weeks of fixtures long.
      */
-    service
-      .from("games")
-      .select("id,venue,starts_at,capacity,status,format")
-      .gt("starts_at", nowIso)
-      .in("status", ["published", "full"])
+    inCity(
+      service
+        .from("games")
+        .select("id,venue,city,starts_at,capacity,status,format")
+        .gt("starts_at", nowIso)
+        .in("status", ["published", "full"]),
+      await adminCity(),
+    )
       .order("starts_at", { ascending: true }),
     countedPlayers(),
     countedPlayers().gte("created_at", weekFrom),
@@ -196,6 +202,7 @@ export async function getAdminDashboard({
     rows: rowsRaw.map((g) => ({
       id: g.id,
       venue: g.venue,
+      city: g.city,
       startsAt: g.starts_at,
       capacity: g.capacity,
       booked: booked.get(g.id) ?? 0,

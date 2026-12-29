@@ -87,7 +87,7 @@ export default async function AdminGamesPage({
         lede={
           next
             ? hub.nextUp
-                .replace("{when}", formatGameDateTime(next.starts_at))
+                .replace("{when}", formatGameDateTime(next.starts_at, undefined, next.city))
                 .replace("{venue}", next.venue)
             : hub.nothingNext
         }

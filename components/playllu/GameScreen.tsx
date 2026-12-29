@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { passHref } from "@/lib/pass/href";
 import { CountryFlag, hasFlag } from "@/components/flags/CountryFlag";
 import { CapacityBar } from "@/components/game/CapacityBar";
 import { LanguagePill } from "@/components/game/LanguagePill";
@@ -80,10 +81,11 @@ export async function GameScreen(props: GameScreenProps) {
   const { game, title, venueRow, supabaseUrl, canBook, panels, claim, share } = props;
   const [t, words, names, cities] = await Promise.all([getStrings(), getPlaylluWords(), getPlaylluStrings(), listCities()]);
   const city = findCity(cities, game.city);
+  const cutoffHours = await refundCutoffHours();
   const photo =
     venuePhotoUrl(supabaseUrl, venueRow?.image_path, await venuePhotoVersion(venueRow?.image_path)) ??
     defaultVenuePhoto(game.venue);
-  const address = venueAddressLine({ name: venueRow?.name ?? game.venue, mapQuery: venueRow?.map_query ?? null });
+  const address = venueRow?.address?.trim() || venueAddressLine({ name: venueRow?.name ?? game.venue, mapQuery: venueRow?.map_query ?? null });
 
   return (
     <div data-full-bleed>
@@ -120,7 +122,11 @@ export async function GameScreen(props: GameScreenProps) {
           <Availability {...props} t={t} words={words} />
           {props.organizer.name && <Organiser {...props} t={t} words={words} />}
           <Lineup {...props} t={t} words={words} />
-          <Included amenities={venueRow?.amenities ?? null} t={t} />
+          <Included
+            amenities={venueRow?.amenities ?? null}
+            venueTitle={isFootball(game) ? t.games.pitchAmenitiesTitle : words.courtAmenities}
+            t={t}
+          />
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3 md:sticky md:top-24">
@@ -128,13 +134,15 @@ export async function GameScreen(props: GameScreenProps) {
             {claim}
             {canBook && (
               <p className="mb-0 mt-4 hidden text-center text-small leading-snug text-sand md:block">
-                {cancellationReassurance(await refundCutoffHours(), t)}
+                {isFootball(game)
+                  ? cancellationReassurance(cutoffHours, t)
+                  : fillTemplate(words.cancelBeforeStart, { hours: String(cutoffHours) })}
               </p>
             )}
           </div>
           {share}
           <Link
-            href="/pass"
+            href={passHref(game.city)}
             data-testid="play-often"
             className="flex min-h-[60px] items-center justify-between gap-4 rounded-[20px] border border-hairline-strong px-5 py-3 text-bone no-underline hover:border-volt"
           >
@@ -152,6 +160,11 @@ export async function GameScreen(props: GameScreenProps) {
   );
 }
 
+/** `games.sport` came with the cities; before that every game was football. */
+function isFootball(game: { sport?: string }): boolean {
+  return (game.sport ?? "football") === "football";
+}
+
 type SectionProps = GameScreenProps & { t: Strings; words: PlaylluWords };
 
 function Facts({ game, venueRow, endsAt, locale, t, words }: SectionProps) {
@@ -166,13 +179,13 @@ function Facts({ game, venueRow, endsAt, locale, t, words }: SectionProps) {
       <div className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-4">
         <div className="col-span-2 flex min-h-[108px] flex-col justify-between gap-2 rounded-[16px] bg-volt p-4 text-oat">
           <p className="m-0 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.14em]">
-            {words.kickOff}
+            {isFootball(game) ? words.kickOff : words.start}
             <Icon name="calendar" className="h-5 w-5" />
           </p>
           <div>
-            <span className="block font-display text-[30px] leading-none">{formatGameDate(game.starts_at, locale)}</span>
+            <span className="block font-display text-[30px] leading-none">{formatGameDate(game.starts_at, locale, game.city)}</span>
             <span className="mt-2 flex flex-wrap items-center gap-2.5 text-[18px] font-extrabold">
-              <span data-testid="game-time-span">{formatTimeSpan(game.starts_at, endsAt, locale)}</span>
+              <span data-testid="game-time-span">{formatTimeSpan(game.starts_at, endsAt, locale, game.city)}</span>
               <span data-testid="game-duration" className="rounded-pill bg-cocoa px-3 py-0.5 text-small">
                 {t.games.practicalDurationValue.replace("{minutes}", String(resolveDurationMinutes(game.duration_minutes)))}
               </span>
@@ -187,7 +200,7 @@ function Facts({ game, venueRow, endsAt, locale, t, words }: SectionProps) {
               <span className="block font-display text-[30px] leading-none text-bone">{game.format}</span>
               <span data-testid={game.subs_per_team === null ? undefined : "game-subs"} className="mt-1.5 block text-small text-sand">
                 {game.subs_per_team === null
-                  ? words.aSide
+                  ? (game.format.split("v").length > 2 ? words.threeTeams : words.aSide)
                   : pluralise(
                       { one: t.games.subsPerTeamOne, few: t.games.subsPerTeamFew, many: t.games.subsPerTeamMany },
                       game.subs_per_team,
@@ -200,7 +213,7 @@ function Facts({ game, venueRow, endsAt, locale, t, words }: SectionProps) {
 
         {game.surface && (
           <div className={TILE}>
-            <p className={TILE_LABEL}>{words.pitch}</p>
+            <p className={TILE_LABEL}>{isFootball(game) ? words.pitch : words.court}</p>
             <p data-testid="game-surface" className="m-0 text-[20px] font-extrabold text-bone">
               {t.games.surface[game.surface as keyof Strings["games"]["surface"]]}
             </p>
@@ -288,7 +301,7 @@ function Availability({ game, bookedCount, endsAt, isLive, locale, t, words }: S
         </span>
         <span className="text-body text-sand">
           {isLive
-            ? fillTemplate(words.playingUntil, { time: formatTime(endsAt.toISOString()) })
+            ? fillTemplate(words.playingUntil, { time: formatTime(endsAt.toISOString(), undefined, game.city) })
             : fillTemplate(words.booked, { n: String(bookedCount), max: String(game.capacity) })}
         </span>
       </p>
@@ -498,7 +511,15 @@ async function Seat({
   );
 }
 
-function Included({ amenities, t }: { amenities: string[] | null; t: Strings }) {
+function Included({
+  amenities,
+  venueTitle,
+  t,
+}: {
+  amenities: string[] | null;
+  venueTitle: string;
+  t: Strings;
+}) {
   const items = amenityItems(amenities, t);
   const included = items.filter((item) => (INCLUDED_AMENITIES as readonly string[]).includes(item.key));
   const venue = items.filter((item) => (PITCH_AMENITIES as readonly string[]).includes(item.key));
@@ -513,7 +534,7 @@ function Included({ amenities, t }: { amenities: string[] | null; t: Strings }) 
       )}
       {venue.length > 0 && (
         <div data-testid="pitch-amenity-grid" className={included.length > 0 ? "mt-6" : undefined}>
-          <h2 className={included.length > 0 ? TILE_LABEL : PANEL_TITLE}>{t.games.pitchAmenitiesTitle}</h2>
+          <h2 className={included.length > 0 ? TILE_LABEL : PANEL_TITLE}>{venueTitle}</h2>
           <Amenities items={venue} />
         </div>
       )}

@@ -1,4 +1,4 @@
-import { FlagCZ, FlagGB, FlagRU, FlagUA } from "@/components/flags/Flags";
+import { FlagCZ, FlagGB, FlagRU, FlagTH, FlagUA } from "@/components/flags/Flags";
 import type { GameLanguage } from "@/lib/games/language";
 
 /**
@@ -48,6 +48,8 @@ const PAIRS = {
   // and the detail follows so one game does not show two orders.
   "en-cs": [FlagCZ, FlagGB],
   "uk-ru": [FlagUA, FlagRU],
+  "en-th": [FlagGB, FlagTH],
+  en: [FlagGB],
 } as const;
 
 /**
@@ -82,7 +84,6 @@ export function LanguagePill({
   /** `badge` beside a `.badge-pill` (the detail, the admin); `card` inside the card's pill. */
   size?: "badge" | "card";
 }) {
-  const [First, Second] = PAIRS[language];
   const circle = size === "card" ? CARD_CIRCLE_PX : CIRCLE_PX;
 
   return (
@@ -93,7 +94,7 @@ export function LanguagePill({
       className="inline-flex items-center"
       style={{ gap: GAP_PX }}
     >
-      {[First, Second].map((Flag, index) => (
+      {PAIRS[language].map((Flag, index) => (
         <span
           key={index}
           data-testid="language-pill-half"

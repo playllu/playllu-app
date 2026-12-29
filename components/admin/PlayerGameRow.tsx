@@ -38,7 +38,7 @@ export function PlayerGameRow({ row }: { row: AdminPlayerGameRow }) {
           {row.venue}
         </Link>
         <div className="text-[12px] tabular-nums text-muted">
-          {row.startsAt ? formatGameDateTime(row.startsAt) : "—"}
+          {row.startsAt ? formatGameDateTime(row.startsAt, undefined, row.city) : "—"}
         </div>
       </div>
       <span

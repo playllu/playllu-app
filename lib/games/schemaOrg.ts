@@ -1,3 +1,4 @@
+import { cityMoney } from "@/lib/cities/money";
 import { isPlayllu, SITE_NAME } from "@/lib/brand";
 import type { Database } from "@/lib/types/database";
 import { gameEndsAt } from "@/lib/games/duration";
@@ -18,6 +19,9 @@ type GameRow = Database["public"]["Tables"]["games"]["Row"];
  * failure mode of structured data is silent (a bad `offers` block is simply
  * ignored by the consumer), so the assertions here are the only feedback loop.
  */
+
+/** `games.sport`, as a search engine reads it. */
+const SPORT_NAME = { football: "Football", volleyball: "Volleyball", basketball: "Basketball" } as const;
 
 /** schema.org availability, as the vocabulary spells it. */
 const IN_STOCK = "https://schema.org/InStock";
@@ -82,7 +86,7 @@ export function gameEventSchema({
     eventStatus: eventStatus(game),
     // Everyone is physically on a pitch; there is no stream.
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    sport: "Football",
+    sport: SPORT_NAME[game.sport ?? "football"],
     maximumAttendeeCapacity: game.capacity,
     remainingAttendeeCapacity: spotsLeft,
     location: {
@@ -98,11 +102,10 @@ export function gameEventSchema({
     offers: {
       "@type": "Offer",
       url,
-      // Payment is Czech regardless of the language the page is read in — the
-      // QR is an SPD string in CZK. The currency here is a fact about the
-      // money, not about the locale.
+      // The city's currency, whatever language the page is read in: it is a
+      // fact about the money, not about the locale.
       price: game.price_czk,
-      priceCurrency: "CZK",
+      priceCurrency: cityMoney(game.city).currency,
       availability: spotsLeft > 0 ? IN_STOCK : SOLD_OUT,
       validFrom: new Date(game.created_at).toISOString(),
     },

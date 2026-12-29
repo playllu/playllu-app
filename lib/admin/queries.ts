@@ -1,3 +1,5 @@
+import { inCity } from "@/lib/cities/query";
+import { adminCity } from "@/lib/admin/city";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
 import { hasFinished, isInProgress } from "@/lib/games/duration";
 import type { Database, GameStatus } from "@/lib/types/database";
@@ -70,7 +72,7 @@ export async function listAllGames(
    * which is where somebody about to make a game will see them. The flag is
    * how that page asks for them.
    */
-  let query = service.from("games").select("*").order("starts_at", { ascending: false });
+  let query = inCity(service.from("games").select("*"), await adminCity()).order("starts_at", { ascending: false });
   if (!includeDrafts) query = query.neq("status", "draft");
 
   const { data: games, error } = await query;
@@ -123,13 +125,13 @@ export async function getAdminGame(id: string): Promise<AdminGameRow | null> {
  * form's picker narrows this through `pickableVenues`; the game page needs the
  * full list to find the row of a game whose venue has since been archived.
  */
-export async function listVenues(): Promise<VenueRow[]> {
+/** One city's venues: the game's own on a game page, else the one the admin is looking at. */
+export async function listVenues(city?: string): Promise<VenueRow[]> {
   const service = createServiceRoleSupabaseClient();
 
-  const { data, error } = await service
-    .from("venues")
-    .select("*")
-    .order("name", { ascending: true });
+  const { data, error } = await inCity(service.from("venues").select("*"), city ?? (await adminCity())).order("name", {
+    ascending: true,
+  });
 
   return error || !data ? [] : data;
 }
@@ -409,7 +411,7 @@ export async function listPlayers(): Promise<AdminPlayerRow[]> {
 
   const [{ data: players }, { data: ledger }, { data: bookings }] = await Promise.all([
     service.from("players").select("*").order("nickname", { ascending: true }),
-    service.from("credit_ledger").select("player_id, delta_czk"),
+    inCity(service.from("credit_ledger").select("player_id, delta_czk"), await adminCity()),
     service.from("bookings").select("player_id"),
   ]);
 
@@ -601,6 +603,7 @@ export interface AdminPlayerGameRow {
   gameId: string;
   venue: string;
   startsAt: string;
+  city: string;
   status: Database["public"]["Tables"]["bookings"]["Row"]["status"];
   priceCzk: number;
   creditAppliedCzk: number;
@@ -649,7 +652,7 @@ export async function getAdminPlayer(playerId: string): Promise<AdminPlayerDetai
   if (error || !player) return null;
 
   const [{ data: ledger }, { data: bookings }] = await Promise.all([
-    service.from("credit_ledger").select("delta_czk").eq("player_id", playerId),
+    inCity(service.from("credit_ledger").select("delta_czk").eq("player_id", playerId), await adminCity()),
     service
       .from("bookings")
       .select("id, game_id, status, price_czk, credit_applied_czk")
@@ -660,8 +663,8 @@ export async function getAdminPlayer(playerId: string): Promise<AdminPlayerDetai
 
   const gameIds = [...new Set((bookings ?? []).map((b) => b.game_id))];
   const { data: games } = gameIds.length
-    ? await service.from("games").select("id, venue, starts_at, duration_minutes").in("id", gameIds)
-    : { data: [] as { id: string; venue: string; starts_at: string; duration_minutes: number | null }[] };
+    ? await service.from("games").select("id, venue, starts_at, duration_minutes, city").in("id", gameIds)
+    : { data: [] as { id: string; venue: string; starts_at: string; duration_minutes: number | null; city: string }[] };
 
   const gamesById = new Map((games ?? []).map((g) => [g.id, g]));
   const now = Date.now();
@@ -674,6 +677,7 @@ export async function getAdminPlayer(playerId: string): Promise<AdminPlayerDetai
         gameId: booking.game_id,
         venue: game?.venue ?? "—",
         startsAt: game?.starts_at ?? "",
+        city: game?.city ?? "prague",
         status: booking.status,
         priceCzk: booking.price_czk,
         creditAppliedCzk: booking.credit_applied_czk,
@@ -718,6 +722,7 @@ export interface PaymentAttentionRow {
   gameId: string;
   venue: string;
   startsAt: string;
+  city: string;
   nickname: string;
   amountOwedCzk: number;
   seats: number;
@@ -750,7 +755,7 @@ export async function listPaymentsNeedingAttention(): Promise<PaymentAttentionRo
   const playerIds = [...new Set(rows.map((r) => r.player_id))];
 
   const [{ data: games }, { data: players }] = await Promise.all([
-    service.from("games").select("id, venue, starts_at").in("id", gameIds),
+    service.from("games").select("id, venue, starts_at, city").in("id", gameIds),
     service.from("players").select("id, nickname").in("id", playerIds),
   ]);
 
@@ -762,6 +767,7 @@ export async function listPaymentsNeedingAttention(): Promise<PaymentAttentionRo
     gameId: row.game_id,
     venue: gameById.get(row.game_id)?.venue ?? "",
     startsAt: gameById.get(row.game_id)?.starts_at ?? "",
+    city: gameById.get(row.game_id)?.city ?? "prague",
     nickname: nickById.get(row.player_id) ?? "",
     amountOwedCzk: Math.max(0, row.price_czk - row.credit_applied_czk),
     seats: 1 + row.guest_count,

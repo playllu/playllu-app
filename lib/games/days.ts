@@ -23,8 +23,8 @@ import { strings, type Strings } from "@/lib/strings";
  * caller owns that, and the query layer is already reading it per request.
  */
 
-/** `2026-08-03` in Prague, whatever instant is handed in. */
-export function pragueDayKey(value: Date | string | number): string {
+/** `2026-08-03` in Prague, or in the city whose games are listed, whatever instant is handed in. */
+export function pragueDayKey(value: Date | string | number, timeZone: string = DISPLAY_TIME_ZONE): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) {
     throw new TypeError(`Invalid datetime value: ${String(value)}`);
@@ -33,7 +33,7 @@ export function pragueDayKey(value: Date | string | number): string {
   // the property this key exists for. Building it from parts by hand would be
   // the same thing with more ways to get the padding wrong.
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: DISPLAY_TIME_ZONE,
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -86,14 +86,15 @@ export function buildDayTabs(
   locale: Locale = DEFAULT_LOCALE,
   t: Strings = strings,
   days: number = DAY_TAB_DAYS,
+  timeZone: string = DISPLAY_TIME_ZONE,
 ): DayTab[] {
   const counts = new Map<string, number>();
   for (const startsAt of startsAtList) {
-    const key = pragueDayKey(startsAt);
+    const key = pragueDayKey(startsAt, timeZone);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
-  const today = pragueDayKey(now);
+  const today = pragueDayKey(now, timeZone);
 
   return Array.from({ length: days }, (_, offset) => {
     const key = addDays(today, offset);
@@ -137,8 +138,9 @@ export function isWithinVisibleDays(
   startsAt: Date | string | number,
   now: Date | string | number,
   days: number = policy.schedule.visibleDays,
+  timeZone: string = DISPLAY_TIME_ZONE,
 ): boolean {
-  return pragueDayKey(startsAt) < addDays(pragueDayKey(now), days);
+  return pragueDayKey(startsAt, timeZone) < addDays(pragueDayKey(now, timeZone), days);
 }
 
 /**
@@ -284,16 +286,18 @@ export function groupByDay<T>(
   now: Date | string | number,
   t: Strings = strings,
   locale: Locale = DEFAULT_LOCALE,
+  timeZone: string = DISPLAY_TIME_ZONE,
 ): { key: string; label: string; items: T[] }[] {
   const groups = new Map<string, T[]>();
   for (const item of items) {
-    const key = pragueDayKey(startsAt(item));
+    const key = pragueDayKey(startsAt(item), timeZone);
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
 
-  const today = pragueDayKey(now);
+  const today = pragueDayKey(now, timeZone);
   const tomorrow = pragueDayKey(
     new Date((now instanceof Date ? now : new Date(now)).getTime() + 24 * 3600_000),
+    timeZone,
   );
 
   return [...groups.entries()]
@@ -371,16 +375,17 @@ export function relativeDayLabel(
   now: Date | string | number,
   t: Strings = strings,
   locale: Locale = DEFAULT_LOCALE,
+  timeZone: string = DISPLAY_TIME_ZONE,
 ): string {
-  const day = pragueDayKey(startsAt);
-  const today = pragueDayKey(now);
+  const day = pragueDayKey(startsAt, timeZone);
+  const today = pragueDayKey(now, timeZone);
 
   if (day === today) return t.games.dayToday;
   if (day === addDays(today, 1)) return t.games.dayTomorrow;
 
   return capitalise(
     new Intl.DateTimeFormat(DATE_LOCALE[locale], {
-      timeZone: DISPLAY_TIME_ZONE,
+      timeZone,
       weekday: "short",
       day: "numeric",
       month: "short",

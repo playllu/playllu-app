@@ -1,3 +1,4 @@
+import { cityMoney } from "./cities/money.ts";
 /**
  * Datetime formatting for display.
  *
@@ -9,6 +10,15 @@
  */
 
 export const DISPLAY_TIME_ZONE = "Europe/Prague";
+
+/**
+ * A GAME IS SHOWN IN ITS OWN CITY'S TIME (29 Dec 2026): 18:00 in Bangkok is
+ * 18:00 for whoever reads it. Every function below takes the game's city as its
+ * last argument; without one it is Prague, which is what admin and receipts mean.
+ */
+function zoneOf(city?: string): string {
+  return city ? cityMoney(city).timeZone : DISPLAY_TIME_ZONE;
+}
 
 /**
  * THE ONE PLACE A LANGUAGE BECOMES A DATE CONVENTION (round 28, item 9).
@@ -68,9 +78,9 @@ function toDate(value: Date | string | number): Date {
 }
 
 /** e.g. "Thu 18:30" — the primary game-time rendering. */
-export function formatGameTime(value: Date | string | number, locale?: DateLocale): string {
+export function formatGameTime(value: Date | string | number, locale?: DateLocale, city?: string): string {
   const parts = new Intl.DateTimeFormat(tagFor(locale), {
-    timeZone: DISPLAY_TIME_ZONE,
+    timeZone: zoneOf(city),
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -84,7 +94,7 @@ export function formatGameTime(value: Date | string | number, locale?: DateLocal
 }
 
 /** e.g. "Thu 3 Jul 18:30" — used where the date is not implied by context. */
-export function formatGameDateTime(value: Date | string | number, locale?: DateLocale): string {
+export function formatGameDateTime(value: Date | string | number, locale?: DateLocale, city?: string): string {
   /*
    * THE DATE IS INTL'S AND THE TIME IS OURS, joined with a space.
    *
@@ -95,7 +105,7 @@ export function formatGameDateTime(value: Date | string | number, locale?: DateL
    * `formatGameDate`, which owns the per-language punctuation, and the clock
    * is appended in the 24-hour form this product has always used.
    */
-  return `${formatGameDate(value, locale)} ${formatTime(value, locale)}`;
+  return `${formatGameDate(value, locale, city)} ${formatTime(value, locale, city)}`;
 }
 
 /**
@@ -114,8 +124,9 @@ export function formatGameTimeSpan(
   startsAt: Date | string | number,
   endsAt: Date | string | number,
   locale?: DateLocale,
+  city?: string,
 ): string {
-  return `${formatGameDateTime(startsAt, locale)}–${formatTime(endsAt, locale)}`;
+  return `${formatGameDateTime(startsAt, locale, city)}–${formatTime(endsAt, locale, city)}`;
 }
 
 /** e.g. "19:30–20:30" — the span alone, where the date is already implied. */
@@ -123,8 +134,9 @@ export function formatTimeSpan(
   startsAt: Date | string | number,
   endsAt: Date | string | number,
   locale?: DateLocale,
+  city?: string,
 ): string {
-  return `${formatTime(startsAt, locale)}–${formatTime(endsAt, locale)}`;
+  return `${formatTime(startsAt, locale, city)}–${formatTime(endsAt, locale, city)}`;
 }
 
 /**
@@ -153,10 +165,10 @@ export function formatTimeSpan(
  * weeks. `formatDate` is the opposite trade — year, no weekday — because it is
  * used on receipts and ledger rows.
  */
-export function formatGameDate(value: Date | string | number, locale?: DateLocale): string {
+export function formatGameDate(value: Date | string | number, locale?: DateLocale, city?: string): string {
   return capitaliseIn(
     new Intl.DateTimeFormat(tagFor(locale), {
-      timeZone: DISPLAY_TIME_ZONE,
+      timeZone: zoneOf(city),
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -166,9 +178,9 @@ export function formatGameDate(value: Date | string | number, locale?: DateLocal
 }
 
 /** e.g. "3 Jul 2026" — date only. */
-export function formatDate(value: Date | string | number, locale?: DateLocale): string {
+export function formatDate(value: Date | string | number, locale?: DateLocale, city?: string): string {
   return new Intl.DateTimeFormat(tagFor(locale), {
-    timeZone: DISPLAY_TIME_ZONE,
+    timeZone: zoneOf(city),
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -176,22 +188,27 @@ export function formatDate(value: Date | string | number, locale?: DateLocale): 
 }
 
 /** e.g. "18:30" — time only, 24h. */
-export function formatTime(value: Date | string | number, locale?: DateLocale): string {
+export function formatTime(value: Date | string | number, locale?: DateLocale, city?: string): string {
   return new Intl.DateTimeFormat(tagFor(locale), {
-    timeZone: DISPLAY_TIME_ZONE,
+    timeZone: zoneOf(city),
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
   }).format(toDate(value));
 }
 
-/** Money is rendered as whole crowns — the schema stores integer CZK. */
+/**
+ * Money, in the currency of the city it belongs to: "180 CZK", "1,400 THB".
+ *
+ * MONEY DOES NOT FOLLOW THE UI LANGUAGE, and that is CLAUDE.md's rule rather
+ * than an oversight: the player is about to open their own banking app and the
+ * figure has to match what it shows. The schema stores whole units.
+ */
+export function formatMoney(amount: number, city: string): string {
+  return `${Math.round(amount).toLocaleString(DATE_LOCALE.en)} ${cityMoney(city).currency}`;
+}
+
+/** Prague's money. For anything about a game or a pass, use `formatMoney` with its city. */
 export function formatCzk(amountCzk: number): string {
-  /*
-   * MONEY DOES NOT FOLLOW THE UI LANGUAGE, and that is CLAUDE.md's rule rather
-   * than an oversight: the player is about to open a Czech banking app and the
-   * figure has to match what it shows. `en-GB` grouping is what every previous
-   * round rendered and what the QR payment line carries.
-   */
-  return `${Math.round(amountCzk).toLocaleString(DATE_LOCALE.en)} CZK`;
+  return formatMoney(amountCzk, "prague");
 }

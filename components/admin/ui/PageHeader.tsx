@@ -1,3 +1,5 @@
+import { isPlayllu } from "@/lib/brand";
+
 /**
  * The top of every admin page (round 42, the admin rebuild): the one
  * `page-title` treatment admin has held since round 12, a one-line summary of
@@ -20,7 +22,7 @@ export function PageHeader({
 }) {
   return (
     <div data-testid={testId} className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
+      <div className={isPlayllu() ? "min-w-0 sm:shrink-0" : "min-w-0"}>
         <h2 className="m-0 font-display text-page-title uppercase tracking-wide text-white">{title}</h2>
         {lede && <p className="mt-1 text-small text-muted">{lede}</p>}
       </div>

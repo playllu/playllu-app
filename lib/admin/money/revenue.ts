@@ -1,3 +1,6 @@
+import { inCity } from "@/lib/cities/query";
+import { adminCity } from "@/lib/admin/city";
+import { ofAdminCity } from "@/lib/admin/money/ofAdminCity";
 import { paymentsBetween, totalCzk } from "@/lib/admin/money/payments";
 import { readAllPages } from "@/lib/admin/money/readAll";
 import { createServiceRoleSupabaseClient } from "@/lib/supabase/clients";
@@ -41,26 +44,28 @@ interface Bounds {
 
 async function creditedCheckouts(bounds: Bounds) {
   const service = createServiceRoleSupabaseClient();
-  return readAllPages("credited checkouts", (from, to) => {
+  const rows = await readAllPages("credited checkouts", (from, to) => {
     let query = service
       .from("checkout_sessions")
-      .select("id,amount_czk,settled_at")
+      .select("id,game_id,amount_czk,settled_at")
       .eq("status", "credited")
       .not("settled_at", "is", null);
     if (bounds.from) query = query.gte("settled_at", bounds.from);
     if (bounds.to) query = query.lt("settled_at", bounds.to);
     return query.order("settled_at").order("id").range(from, to);
   });
+  return ofAdminCity(rows);
 }
 
 async function confirmedTopups(bounds: Bounds) {
   const service = createServiceRoleSupabaseClient();
+  const city = await adminCity();
   return readAllPages("confirmed top-ups", (from, to) => {
-    let query = service
+    let query = inCity(service
       .from("credit_topups")
       .select("id,amount_czk,received_amount_czk,pass_games,confirmed_at")
       .eq("status", "confirmed")
-      .not("confirmed_at", "is", null);
+      .not("confirmed_at", "is", null), city);
     if (bounds.from) query = query.gte("confirmed_at", bounds.from);
     if (bounds.to) query = query.lt("confirmed_at", bounds.to);
     return query.order("confirmed_at").order("id").range(from, to);

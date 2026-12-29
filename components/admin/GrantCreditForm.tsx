@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { grantCreditAction, type GrantCreditState } from "@/app/admin/players/actions";
-import { formatCzk } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { adminWallet } from "@/lib/admin/credits";
 import { strings } from "@/lib/strings";
 import { chipPrimary, chipVolt, fieldInput, fieldLabel } from "@/components/admin/players/controlStyles";
@@ -18,7 +18,7 @@ const INITIAL: GrantCreditState = { status: "idle" };
  * row with a `payment_unmatched` event beside it, written in the same
  * transaction by the RPC.
  */
-export function GrantCreditForm({ playerId }: { playerId: string }) {
+export function GrantCreditForm({ playerId, city }: { playerId: string; city: string }) {
   const [state, formAction] = useActionState(grantCreditAction, INITIAL);
   const [open, setOpen] = useState(false);
 
@@ -38,6 +38,7 @@ export function GrantCreditForm({ playerId }: { playerId: string }) {
   return (
     <form action={formAction} className="w-full space-y-3 rounded-card border border-hairline-volt p-4">
       <input type="hidden" name="playerId" value={playerId} />
+      <input type="hidden" name="city" value={city} />
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="block">
@@ -98,13 +99,13 @@ export function GrantCreditForm({ playerId }: { playerId: string }) {
           {state.balanceCzk !== undefined && (
             <>
               {" — "}
-              {adminWallet(state.balanceCzk).credits} credits
-              {adminWallet(state.balanceCzk).remainderCzk !== null && (
+              {adminWallet(state.balanceCzk, city).credits} credits
+              {adminWallet(state.balanceCzk, city).remainderCzk !== null && (
                 <span className="text-muted">
                   {" "}
                   ({strings.admin.walletExactCzk.replace(
                     "{czk}",
-                    formatCzk(adminWallet(state.balanceCzk).remainderCzk!),
+                    formatMoney(adminWallet(state.balanceCzk, city).remainderCzk!, city),
                   )})
                 </span>
               )}

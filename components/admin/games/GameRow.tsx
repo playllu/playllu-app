@@ -7,7 +7,8 @@ import type { GameEconomics } from "@/lib/admin/economics";
 import { breakEvenOutlook } from "@/lib/admin/games/breakEven";
 import type { GameTab } from "@/lib/admin/games/tabs";
 import type { AdminGameRow } from "@/lib/admin/queries";
-import { formatCzk, formatGameDateTime } from "@/lib/format";
+import { formatAdminMoney } from "@/lib/admin/city";
+import { formatGameDateTime } from "@/lib/format";
 import { strings } from "@/lib/strings";
 
 const hub = strings.admin.gamesHub;
@@ -111,7 +112,7 @@ export function GameRow({
           {/* `venue` is admin-supplied free text; JSX escapes it. */}
           <span className="block truncate text-body font-semibold text-white">{game.venue}</span>
           <span className="mt-[1px] block truncate text-[12px] tabular-nums text-muted">
-            {formatGameDateTime(game.starts_at)} · {formatCzk(game.price_czk)}
+            {formatGameDateTime(game.starts_at, undefined, game.city)} · {formatAdminMoney(game.price_czk)}
           </span>
         </span>
 
