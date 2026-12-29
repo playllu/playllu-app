@@ -371,7 +371,11 @@ export async function GameCard({
           both are centred on the row, so the baselines are one by
           construction. The time does not move.
         */}
-        <span data-testid="row-spots" className="shrink-0 text-body-lg">
+        <span
+          data-testid="row-spots"
+          // Playllu's venue pictures are light, so the words get a dark pill of their own.
+          className={`shrink-0 text-body-lg ${words ? "rounded-pill bg-ink/80 px-3 py-1.5 leading-none" : ""}`}
+        >
           {live ? (
             <span
               data-testid="card-live"
