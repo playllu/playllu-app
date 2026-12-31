@@ -77,11 +77,19 @@ describe("isCityPath", () => {
 
 describe("cityForward", () => {
   const forward = (path: string, remembered?: string, search = "") =>
-    cityForward(path, new URLSearchParams(search), remembered, ["prague", "vienna"]);
+    cityForward(path, new URLSearchParams(search), { rememberedCity: remembered }, ["prague", "vienna"]);
 
   it("opens the remembered city from the home page and the games list", () => {
     expect(forward("/", "prague")).toBe("/prague");
     expect(forward("/games", "vienna", "day=2026-12-23&utm_source=meta")).toBe("/vienna?day=2026-12-23&utm_source=meta");
+  });
+
+  it("opens the account's city over the one this browser looked at before", () => {
+    const player = (homeCity: string | null) =>
+      cityForward("/games", new URLSearchParams(), { homeCity, rememberedCity: "vienna" }, ["prague", "vienna"]);
+    expect(player("prague")).toBe("/prague");
+    expect(player(null)).toBe("/vienna");
+    expect(player("zurich")).toBe("/vienna");
   });
 
   it("never touches a shared game link, or any other page", () => {
