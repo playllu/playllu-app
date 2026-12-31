@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { closeReviewAction, rateGameAction } from "@/app/reviews/actions";
 import { useLocale, useStrings } from "@/components/LocaleProvider";
@@ -10,6 +11,7 @@ import { isPlayllu } from "@/lib/brand";
 import { fillTemplate } from "@/lib/i18n/template";
 import { playlluWords } from "@/lib/playllu/words";
 import { policy } from "@/lib/policy";
+import { progressWords } from "@/lib/progress/words";
 
 export interface ReviewPromptGame {
   gameId: string;
@@ -74,7 +76,8 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
   const dragStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    if (phase !== "thanks") return;
+    // Playllu's thanks leads on to the compliments, so it waits for an answer.
+    if (phase !== "thanks" || isPlayllu()) return;
     const timer = setTimeout(() => setOpen(false), THANKS_MS);
     return () => clearTimeout(timer);
   }, [phase]);
@@ -193,7 +196,9 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
           <CloseGlyph />
         </button>
 
-        {phase === "thanks" ? (
+        {phase === "thanks" && words ? (
+          <AfterRating gameId={asked.gameId} onClose={close} />
+        ) : phase === "thanks" ? (
           <p data-testid="review-thanks" role="status" className="m-0 py-6 pr-10 text-body-lg font-semibold text-bone">
             {t.reviews.thanks}
           </p>
@@ -306,6 +311,29 @@ export function ReviewPrompt({ game }: { game: ReviewPromptGame | null }) {
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** The game is rated; the people in it are next. */
+function AfterRating({ gameId, onClose }: { gameId: string; onClose: () => void }) {
+  const words = progressWords(useLocale()).give;
+  return (
+    <div data-testid="review-thanks" role="status">
+      <p className="m-0 pr-10 text-body-lg font-extrabold leading-snug text-bone">{words.after}</p>
+      <div className="mt-4 flex gap-2.5">
+        <Link
+          href={`/game/${gameId}#kudos`}
+          onClick={onClose}
+          data-testid="give-kudos"
+          className="flex min-h-12 flex-1 items-center justify-center rounded-pill bg-terracotta px-5 text-body font-extrabold text-oat no-underline"
+        >
+          {words.button}
+        </Link>
+        <button type="button" onClick={onClose} className="min-h-12 cursor-pointer rounded-pill border border-hairline-strong bg-transparent px-5 text-body font-bold text-bone">
+          {words.notNow}
+        </button>
+      </div>
+    </div>
   );
 }
 

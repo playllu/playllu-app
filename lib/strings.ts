@@ -3194,6 +3194,10 @@ export const strings = {
         title: "That no-show was removed",
         body: "The organizer corrected the roster. Nothing is held against you.",
       },
+      kudos_received: {
+        title: "You got a compliment",
+        body: "Someone you played with liked your game. See it on your profile.",
+      },
     },
   },
 

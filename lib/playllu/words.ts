@@ -16,6 +16,9 @@ export interface PlaylluWords {
   statsPoints: readonly string[];
   statsSlides: readonly [string, string, string];
   nextSlide: string;
+  /** The two arrows of a sliding row. */
+  slideBack: string;
+  slideOn: string;
   appPreview: string;
   faqElse: string;
   faqMessage: string;
@@ -135,6 +138,8 @@ const en: PlaylluWords = {
   ],
   statsSlides: ["Heatmap", "Pass network", "Pitch control"],
   nextSlide: "Next screen",
+  slideBack: "Show earlier",
+  slideOn: "Show more",
   appPreview: "The Prague games page in Playllu",
   faqElse: "Something else?",
   faqMessage: "Message us",
@@ -162,7 +167,7 @@ const en: PlaylluWords = {
   partnerWhatsApp: "Message us on WhatsApp",
   partnerEmail: "Send us an email",
   partnerReply: "We usually reply within a day.",
-  footerTagline: "Pickup football for expats and locals. No team needed.",
+  footerTagline: "Pickup games for expats and locals. No team needed.",
   footerPlay: "Play",
   footerCompany: "Company",
   footerBrands: "Brand partnerships",
@@ -256,6 +261,8 @@ const cs: PlaylluWords = {
   ],
   statsSlides: ["Heatmapa", "Síť přihrávek", "Kontrola hřiště"],
   nextSlide: "Další obrazovka",
+  slideBack: "Zpět",
+  slideOn: "Zobrazit další",
   appPreview: "Stránka pražských zápasů v Playllu",
   faqElse: "Něco jiného?",
   faqMessage: "Napiš nám",
@@ -283,7 +290,7 @@ const cs: PlaylluWords = {
   partnerWhatsApp: "Napiš nám na WhatsApp",
   partnerEmail: "Pošli nám e-mail",
   partnerReply: "Většinou odpovídáme do jednoho dne.",
-  footerTagline: "Fotbal pro expaty i místní. Tým nepotřebuješ.",
+  footerTagline: "Zápasy pro expaty i místní. Tým nepotřebuješ.",
   footerPlay: "Hraj",
   footerCompany: "Společnost",
   footerBrands: "Partnerství pro značky",
@@ -377,6 +384,8 @@ const ru: PlaylluWords = {
   ],
   statsSlides: ["Тепловая карта", "Сеть передач", "Контроль поля"],
   nextSlide: "Следующий экран",
+  slideBack: "Назад",
+  slideOn: "Показать ещё",
   appPreview: "Страница игр в Праге в Playllu",
   faqElse: "Другой вопрос?",
   faqMessage: "Напиши нам",
@@ -404,7 +413,7 @@ const ru: PlaylluWords = {
   partnerWhatsApp: "Написать в WhatsApp",
   partnerEmail: "Написать на почту",
   partnerReply: "Обычно отвечаем в течение дня.",
-  footerTagline: "Футбол для экспатов и местных. Команда не нужна.",
+  footerTagline: "Игры для экспатов и местных. Команда не нужна.",
   footerPlay: "Играть",
   footerCompany: "Компания",
   footerBrands: "Партнёрство для брендов",
@@ -498,6 +507,8 @@ const uk: PlaylluWords = {
   ],
   statsSlides: ["Теплова карта", "Мережа передач", "Контроль поля"],
   nextSlide: "Наступний екран",
+  slideBack: "Назад",
+  slideOn: "Показати ще",
   appPreview: "Сторінка ігор у Празі в Playllu",
   faqElse: "Інше питання?",
   faqMessage: "Напиши нам",
@@ -525,7 +536,7 @@ const uk: PlaylluWords = {
   partnerWhatsApp: "Написати у WhatsApp",
   partnerEmail: "Написати на пошту",
   partnerReply: "Зазвичай відповідаємо протягом дня.",
-  footerTagline: "Футбол для експатів і місцевих. Команда не потрібна.",
+  footerTagline: "Ігри для експатів і місцевих. Команда не потрібна.",
   footerPlay: "Грати",
   footerCompany: "Компанія",
   footerBrands: "Партнерство для брендів",

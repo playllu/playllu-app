@@ -98,7 +98,8 @@ export function cityToOpen(
 }
 
 /**
- * The visitor's own country first, the rest in their set order. A SUGGESTION:
+ * The visitor's own country first, then the cities that are open, then the ones
+ * that are only announced, each in their set order. A SUGGESTION:
  * it moves a card and labels it, and never opens a city by itself. An address
  * on a train or behind a VPN is wrong often enough that acting on it would
  * lock people into somebody else's city.
@@ -109,8 +110,6 @@ export function suggestCity(
 ): { cities: City[]; suggested: City | null } {
   const suggested =
     cities.find((city) => city.status === "live" && city.countryCode === countryCode?.toUpperCase()) ?? null;
-  return {
-    suggested,
-    cities: suggested ? [suggested, ...cities.filter((city) => city !== suggested)] : [...cities],
-  };
+  const place = (city: City) => (city === suggested ? 0 : city.status === "live" ? 1 : 2);
+  return { suggested, cities: [...cities].sort((a, b) => place(a) - place(b)) };
 }

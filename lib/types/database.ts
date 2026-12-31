@@ -63,7 +63,7 @@ export type AttendanceStatus = "present" | "no_show";
  * the literal text of an admin broadcast, which a human wrote in the language
  * they meant.
  */
-export const NOTIFICATION_KINDS = ["no_show_warning", "no_show_cleared"] as const;
+export const NOTIFICATION_KINDS = ["no_show_warning", "no_show_cleared", "kudos_received"] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -1155,6 +1155,17 @@ export interface Database {
       /** 20261222110000 — carrying a login between our domains. Service role only. */
       create_login_handoff: { Args: { p_auth_user_id: string; p_code_hash: string }; Returns: undefined };
       consume_login_handoff: { Args: { p_code_hash: string }; Returns: string | null };
+      /** 20261231100000 — compliments, XP and rewards. The shapes are in `lib/progress/progress.ts`. */
+      my_progress: { Args: Record<string, never>; Returns: unknown };
+      public_player_progress: { Args: { p_nickname: string }; Returns: unknown };
+      lineup_levels: { Args: { p_game_id: string }; Returns: { nickname: string; level: number }[] };
+      kudos_teammates: { Args: { p_game_id: string }; Returns: { nickname: string; photo_path: string | null; given: string[] }[] };
+      give_kudos: { Args: { p_game_id: string; p_nickname: string; p_kinds: string[] }; Returns: string[] };
+      claim_free_game: { Args: Record<string, never>; Returns: string };
+      begin_discounted_pass_purchase: {
+        Args: { p_pass_games: number; p_city?: string };
+        Returns: Database["public"]["Tables"]["credit_topups"]["Row"];
+      };
       /** 20261222100000 — the player's own city; refuses one that is not live. */
       set_home_city: { Args: { p_city: string }; Returns: string };
       set_venue_address: { Args: { p_venue_id: string; p_address: string | null }; Returns: string | null };

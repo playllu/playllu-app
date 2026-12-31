@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Landing } from "@/components/playllu/Landing";
 import { isPlayllu } from "@/lib/brand";
 import { withQuery } from "@/lib/cities/links";
+import { getSessionUser } from "@/lib/auth/session";
 import { currentCity } from "@/lib/cities/server";
 import { getPlaylluStrings } from "@/lib/playllu/server";
 import type { Metadata } from "next";
@@ -60,8 +61,8 @@ export const dynamic = "force-dynamic";
 
 
 /**
- * `/`. Hraj Fotbal: its home page. Playllu: straight to the reader's own games
- * when we know their city, and the landing page when we do not.
+ * `/`. Hraj Fotbal: its home page. Playllu: a player's own games, and the
+ * landing page with every city for everyone else.
  */
 export default async function HomePage({
   searchParams,
@@ -69,7 +70,7 @@ export default async function HomePage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (!isPlayllu()) return <HrajFotbalHome />;
-  const city = await currentCity();
+  const city = (await getSessionUser()) ? await currentCity() : null;
   if (city) redirect(withQuery(`/${city.slug}`, searchParams ? await searchParams : {}));
   return <Landing />;
 }

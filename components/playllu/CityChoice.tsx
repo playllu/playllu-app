@@ -3,20 +3,24 @@
 import { useState } from "react";
 import { useLocale } from "@/components/LocaleProvider";
 import { Arrow } from "@/components/playllu/Arrow";
+import { Slider } from "@/components/playllu/Slider";
 import { playlluWords } from "@/lib/playllu/words";
 
 /**
- * "Find a game" for a player whose city we know: their city, and the others
- * behind a button beside the title.
+ * "Find a game" for a player whose city we know: their city and its next games,
+ * and the other cities behind a button beside the title.
  */
 export function CityChoice({
   title,
   own,
+  games,
   others,
   startOpen,
 }: {
   title: React.ReactNode;
   own: React.ReactNode;
+  /** The next games there, beside it on a computer. */
+  games: React.ReactNode;
   others: React.ReactNode[];
   /** They pressed "All cities" on a city page. */
   startOpen: boolean;
@@ -38,10 +42,10 @@ export function CityChoice({
           {!open && <Arrow />}
         </button>
       </div>
-      <div className={`grid gap-4 md:gap-5 ${open ? "md:grid-cols-2" : ""}`}>
+      <Slider label={words.nav.find}>
         {own}
-        {open && others}
-      </div>
+        {open ? others : games}
+      </Slider>
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { cityMoney } from "@/lib/cities/money";
+import { myProgress } from "@/lib/progress/queries";
 import { passHref } from "@/lib/pass/href";
 import { getSessionUser } from "@/lib/auth/session";
 import { rememberPendingPurchase } from "@/lib/payments/pendingPurchaseCookie";
@@ -79,7 +80,9 @@ export async function buyPassAction(
   }
 
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("begin_pass_purchase", {
+  // The level's discount only where the price comes from the row: a Payment Link has its own.
+  const discounted = embedded && (await myProgress())?.passDiscountReady === true;
+  const { data, error } = await supabase.rpc(discounted ? "begin_discounted_pass_purchase" : "begin_pass_purchase", {
     p_pass_games: games,
     // Left out for Prague: it is the default, and an older database has no such argument.
     ...(city === "prague" ? {} : { p_city: city }),

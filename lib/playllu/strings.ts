@@ -1,3 +1,4 @@
+import { cityMoney, creditPrice } from "@/lib/cities/money";
 import type { DropdownOption } from "@/components/form/Dropdown";
 import type { City } from "@/lib/cities/catalog";
 import type { Locale } from "@/lib/i18n/locales";
@@ -8,6 +9,7 @@ import type { Locale } from "@/lib/i18n/locales";
  * English and Czech are from the founders' design and its translation. RUSSIAN
  * AND UKRAINIAN ARE DRAFTS: a native speaker reads them before go-live.
  *
+ * `{prague}` and `{bangkok}` are what a game costs there (`lib/cities/money.ts`).
  * `{hours}` is the refund cut-off the database enforces, never a typed number,
  * so the page cannot promise a rule the app does not keep.
  */
@@ -48,7 +50,6 @@ export interface PlaylluStrings {
   partnerOrganiser: string;
   partnerManager: string;
   partnerBrand: string;
-  closing: string;
   allCities: string;
   photoBy: string;
   comingSoonBody: string;
@@ -58,7 +59,6 @@ export interface PlaylluStrings {
   /** Beside the city buttons on the pass page. */
   passCityNote: string;
   /** The wallet of one city. */
-  creditsIn: string;
   cityNames: Readonly<Record<string, string>>;
 }
 
@@ -75,9 +75,9 @@ const en: PlaylluStrings = {
   levelsHint: "beginner to expert",
   howTitle: "How it works",
   steps: [
-    { title: "Choose a game", body: "Pick your city, then a time, a format (5v5 up to 7v7) and a level that suit you." },
-    { title: "Book and pay in the app", body: "Your spot is held the moment you pay. Plans change? Cancel up to {hours} hours before kick-off." },
-    { title: "Turn up and play", body: "Your organiser meets you at the pitch with balls and bibs. Come alone or bring a friend." },
+    { title: "Pick a game", body: "Choose your city and see what's on this week: the time, the place, the level and who's already in." },
+    { title: "Book your spot", body: "Pay by card or with a credit and you're in. Plans change? Cancel up to {hours} hours before and your credit comes back." },
+    { title: "Show up and play", body: "Come alone or bring friends. Your organiser has the balls and bibs, makes the teams and gets the game going." },
   ],
   everyGame: "At every game",
   included: ["An organiser on the pitch", "Balls and bibs provided", "Beginner to expert", "Expats and locals"],
@@ -97,13 +97,16 @@ const en: PlaylluStrings = {
   statsBody: "Your profile updates after every game you play. See your passing, possession and highlights, and watch your game change over the season.",
   faqTitle: "FAQ",
   faqs: [
-    { q: "Do I need a team?", a: "No. Book a spot for yourself, or bring a friend. Teams are made on the day from everyone who booked." },
-    { q: "I'm a beginner. Can I play?", a: "Yes. Games are open to every level, from first-timers to experienced players. You set your level when you sign up." },
-    { q: "Which formats do you play?", a: "5v5, 6v6 and 7v7, depending on the game and the pitch. The format is shown on every game before you book." },
-    { q: "What's provided?", a: "Every game has an organiser on the pitch, and balls and bibs are provided. Just bring boots for the surface and some water." },
-    { q: "Who plays?", a: "Expats and locals. In Prague there are games in Czech and English, and games for the Ukrainian and Russian-speaking community." },
-    { q: "How do I pay?", a: "In the app: by card, and in Bangkok also by PromptPay. A Game Pass of 5 to 20 games brings the price per game down." },
-    { q: "What if I can't make it?", a: "Cancel up to {hours} hours before kick-off to get your credit back. If a game doesn't fill, we cancel it and give your credit back automatically." },
+    { q: "Can I come on my own?", a: "Yes, most people do. The organiser makes the teams on the day from everyone who booked. You can also bring friends: add them as guests when you book." },
+    { q: "I'm a beginner. Can I play?", a: "Yes. Most games are open to every level. If a game is meant for a certain level, you'll see it on the game before you book." },
+    { q: "How do the games work?", a: "Football is 5v5, 6v6 or 7v7 and usually lasts 90 minutes. Volleyball in Bangkok is two hours. With three teams, one rests while two play, and in football everyone takes a turn in goal." },
+    { q: "How much does it cost?", a: "A game is usually {prague} in Prague and {bangkok} in Bangkok. You pay in the app by card, and in Bangkok also by PromptPay. With a Game Pass you buy 5 to 20 games at once and each one costs less." },
+    { q: "What should I bring?", a: "Boots or trainers that suit the pitch, sports clothes and water. We bring the balls, the bibs and, for football, the goalkeeper gloves." },
+    { q: "What if I can't make it?", a: "Cancel up to {hours} hours before the start and your credit comes back, ready for another game. After that the spot can't be refunded, but cancel anyway so someone else can play." },
+    { q: "What if the game is cancelled?", a: "If too few people sign up or the weather is too bad, we cancel and email you. You get your credit back automatically, with 7 more days to use it. We refund in credits, not to your card." },
+    { q: "What if the game is full?", a: "Join the waitlist. When a spot opens, everyone on the list gets an email, and the first one to book it plays." },
+    { q: "Who can play?", a: "Anyone aged 18 or over, women and men, locals and expats. From 15 you can play with a parent's consent." },
+    { q: "What do I get for playing often?", a: "XP for every game. It moves you up levels, unlocks a free game now and then, and gets you money off a Game Pass. You'll find it all in your profile." },
   ],
   partnerTitle1: "Partner",
   partnerTitle2: "with us.",
@@ -116,7 +119,6 @@ const en: PlaylluStrings = {
   partnerOrganiser: "Become an organiser",
   partnerManager: "Become a City Manager",
   partnerBrand: "Partner with us",
-  closing: "See you on the pitch.",
   allCities: "All cities",
   photoBy: "Photo",
   comingSoonBody: "We're getting ready to play here. Have a look at the cities that are live.",
@@ -124,7 +126,6 @@ const en: PlaylluStrings = {
   yourCityHint: "We open this city's games first. You can still look at any other city.",
   chooseCity: "Choose a city",
   passCityNote: "Credits work in the city where you buy them.",
-  creditsIn: "Credits for {city}",
   cityNames: { prague: "Prague", zurich: "Zurich", bangkok: "Bangkok", "ho-chi-minh-city": "Ho Chi Minh City" },
 };
 
@@ -141,9 +142,9 @@ const cs: PlaylluStrings = {
   levelsHint: "od začátečníků po experty",
   howTitle: "Jak to funguje",
   steps: [
-    { title: "Vyber si zápas", body: "Zvol město a pak čas, formát (5v5 až 7v7) a úroveň, které ti sedí." },
-    { title: "Rezervuj a zaplať v aplikaci", body: "Místo je tvoje hned po zaplacení. Změna plánů? Zruš účast nejpozději {hours} hodin před výkopem." },
-    { title: "Přijď a hraj", body: "Organizátor na tebe čeká na hřišti s míči a rozlišováky. Přijď sám, nebo vezmi kamaráda." },
+    { title: "Vyber si zápas", body: "Zvol město a uvidíš, co se tento týden hraje: čas, místo, úroveň a kdo už jde." },
+    { title: "Rezervuj si místo", body: "Zaplať kartou nebo kreditem a máš místo jisté. Změna plánů? Zruš účast nejpozději {hours} hodin předem a kredit se ti vrátí." },
+    { title: "Přijď a hraj", body: "Přijď sám, sama nebo s kamarády. Organizátor má míče a rozlišováky, rozdělí týmy a rozjede hru." },
   ],
   everyGame: "Na každém zápase",
   included: ["Organizátor na hřišti", "Míče a rozlišováky zajištěné", "Od začátečníků po experty", "Cizinci i místní"],
@@ -163,13 +164,16 @@ const cs: PlaylluStrings = {
   statsBody: "Tvůj profil se po každém zápase aktualizuje. Uvidíš své přihrávky, držení míče i nejlepší momenty a jak se tvoje hra během sezony mění.",
   faqTitle: "Časté dotazy",
   faqs: [
-    { q: "Potřebuju tým?", a: "Ne. Rezervuj si místo pro sebe, nebo vezmi kamaráda. Týmy se skládají na místě ze všech přihlášených." },
-    { q: "Jsem začátečník. Můžu hrát?", a: "Ano. Zápasy jsou pro všechny úrovně, od úplných začátečníků po zkušené hráče. Úroveň si nastavíš při registraci." },
-    { q: "Jaké formáty hrajete?", a: "5v5, 6v6 a 7v7 podle zápasu a hřiště. Formát vidíš u každého zápasu ještě před rezervací." },
-    { q: "Co je zajištěné?", a: "Na každém zápase je organizátor, míče a rozlišováky. Vezmi si jen boty na daný povrch a vodu." },
-    { q: "Kdo hraje?", a: "Cizinci i místní. V Praze jsou zápasy v češtině a angličtině a také zápasy pro ukrajinsky a rusky mluvící komunitu." },
-    { q: "Jak zaplatím?", a: "V aplikaci: kartou a v Bangkoku i přes PromptPay. S Game Passem na 5 až 20 zápasů vyjde jeden zápas levněji." },
-    { q: "Co když nemůžu přijít?", a: "Zruš účast nejpozději {hours} hodin před výkopem a kredit se ti vrátí. Když se zápas nenaplní, zrušíme ho a kredit ti vrátíme automaticky." },
+    { q: "Můžu přijít bez kamarádů?", a: "Ano, většina lidí chodí sama. Týmy rozdělí organizátor na místě ze všech přihlášených. Můžeš vzít i kamarády: přidej je při rezervaci jako hosty." },
+    { q: "Jsem začátečník. Můžu hrát?", a: "Ano. Většina zápasů je pro všechny úrovně. Když je zápas pro určitou úroveň, uvidíš to u něj ještě před rezervací." },
+    { q: "Jak zápasy probíhají?", a: "Fotbal se hraje 5v5, 6v6 nebo 7v7 a většinou trvá 90 minut. Volejbal v Bangkoku trvá dvě hodiny. Když jsou týmy tři, dva hrají a jeden odpočívá, a ve fotbale se v bráně střídáme." },
+    { q: "Kolik to stojí?", a: "Zápas stojí většinou {prague} v Praze a {bangkok} v Bangkoku. Platíš v aplikaci kartou, v Bangkoku i přes PromptPay. S Game Passem koupíš 5 až 20 zápasů najednou a každý vyjde levněji." },
+    { q: "Co si mám vzít s sebou?", a: "Kopačky nebo sportovní boty podle povrchu, sportovní oblečení a vodu. Míče, rozlišováky a na fotbal i brankářské rukavice máme my." },
+    { q: "Co když nemůžu přijít?", a: "Zruš účast nejpozději {hours} hodin před začátkem a kredit se ti vrátí na další zápas. Později už ho vrátit nemůžeme, ale účast i tak zruš, ať si může zahrát někdo jiný." },
+    { q: "Co když se zápas zruší?", a: "Když se přihlásí málo lidí nebo je moc špatné počasí, zápas zrušíme a pošleme ti e-mail. Kredit dostaneš automaticky zpátky a platí o 7 dní déle. Vracíme kredity, ne peníze na kartu." },
+    { q: "Co když je zápas plný?", a: "Zapiš se na čekací listinu. Když se místo uvolní, dostanou všichni na listině e-mail a hraje ten, kdo si ho rezervuje první." },
+    { q: "Kdo může hrát?", a: "Každý od 18 let, ženy i muži, místní i cizinci. Od 15 let můžeš hrát se souhlasem rodiče." },
+    { q: "Co získám, když hraju často?", a: "Za každý zápas dostaneš XP. Posouvají tě na vyšší úrovně, občas ti odemknou zápas zdarma a získáš slevu na Game Pass. Všechno najdeš ve svém profilu." },
   ],
   partnerTitle1: "Staň se",
   partnerTitle2: "partnerem.",
@@ -182,7 +186,6 @@ const cs: PlaylluStrings = {
   partnerOrganiser: "Stát se organizátorem",
   partnerManager: "Stát se City Managerem",
   partnerBrand: "Navázat spolupráci",
-  closing: "Uvidíme se na hřišti.",
   allCities: "Všechna města",
   photoBy: "Foto",
   comingSoonBody: "Chystáme se tu hrát. Zatím se podívej na města, kde už hrajeme.",
@@ -190,7 +193,6 @@ const cs: PlaylluStrings = {
   yourCityHint: "Zápasy z tohoto města otevřeme jako první. Na ostatní města se můžeš podívat kdykoli.",
   chooseCity: "Vyber město",
   passCityNote: "Kredity platí ve městě, kde je koupíš.",
-  creditsIn: "Kredity: {city}",
   cityNames: { prague: "Praha", zurich: "Curych", bangkok: "Bangkok", "ho-chi-minh-city": "Ho Či Minovo Město" },
 };
 
@@ -207,9 +209,9 @@ const ru: PlaylluStrings = {
   levelsHint: "от новичка до эксперта",
   howTitle: "Как это работает",
   steps: [
-    { title: "Выбери игру", body: "Выбери город, затем время, формат (от 5v5 до 7v7) и подходящий уровень." },
-    { title: "Забронируй и оплати в приложении", body: "Место закреплено за тобой сразу после оплаты. Планы изменились? Отмени не позднее чем за {hours} ч до начала." },
-    { title: "Приходи и играй", body: "Организатор встретит тебя на поле с мячами и манишками. Приходи один или с другом." },
+    { title: "Выбери игру", body: "Выбери город и посмотри, что идёт на этой неделе: время, место, уровень и кто уже записан." },
+    { title: "Забронируй место", body: "Оплати картой или кредитом, и место твоё. Планы изменились? Отмени не позднее чем за {hours} ч, и кредит вернётся." },
+    { title: "Приходи и играй", body: "Приходи один, одна или с друзьями. У организатора есть мячи и манишки, он разделит команды и начнёт игру." },
   ],
   everyGame: "На каждой игре",
   included: ["Организатор на поле", "Мячи и манишки", "От новичка до эксперта", "Экспаты и местные"],
@@ -229,13 +231,16 @@ const ru: PlaylluStrings = {
   statsBody: "Профиль обновляется после каждой игры. Смотри свои передачи, владение и лучшие моменты и следи, как меняется твоя игра за сезон.",
   faqTitle: "Вопросы",
   faqs: [
-    { q: "Нужна ли команда?", a: "Нет. Забронируй место для себя или приведи друга. Команды собираем на месте из всех, кто записался." },
-    { q: "Я новичок. Можно играть?", a: "Да. Игры открыты для любого уровня. Свой уровень ты указываешь при регистрации." },
-    { q: "Какие форматы?", a: "5v5, 6v6 и 7v7, в зависимости от игры и поля. Формат указан у каждой игры до бронирования." },
-    { q: "Что предоставляется?", a: "На каждой игре есть организатор, мячи и манишки. Возьми обувь для покрытия и воду." },
-    { q: "Кто играет?", a: "Экспаты и местные. В Праге есть игры на чешском и английском, а также игры для украинско- и русскоязычного сообщества." },
-    { q: "Как оплатить?", a: "В приложении: картой, а в Бангкоке ещё и через PromptPay. С Game Pass на 5–20 игр одна игра выходит дешевле." },
-    { q: "А если я не смогу прийти?", a: "Отмени не позднее чем за {hours} ч до начала, и кредит вернётся. Если игра не наберётся, мы отменим её и вернём кредит автоматически." },
+    { q: "Можно прийти одному?", a: "Да, большинство так и делает. Организатор делит на команды всех, кто записался. Можно привести друзей: добавь их как гостей при бронировании." },
+    { q: "Я новичок. Можно играть?", a: "Да. Большинство игр открыты для любого уровня. Если игра для определённого уровня, это видно на её странице до бронирования." },
+    { q: "Как проходят игры?", a: "Футбол: 5v5, 6v6 или 7v7, обычно 90 минут. Волейбол в Бангкоке идёт два часа. Если команд три, две играют, одна отдыхает, а в футболе на воротах стоят по очереди." },
+    { q: "Сколько это стоит?", a: "Игра обычно стоит {prague} в Праге и {bangkok} в Бангкоке. Оплата в приложении картой, в Бангкоке также через PromptPay. С Game Pass ты покупаешь сразу от 5 до 20 игр, и каждая выходит дешевле." },
+    { q: "Что взять с собой?", a: "Бутсы или кроссовки под покрытие, спортивную одежду и воду. Мячи, манишки и вратарские перчатки для футбола есть у нас." },
+    { q: "А если я не смогу прийти?", a: "Отмени не позднее чем за {hours} ч до начала, и кредит вернётся на другую игру. Позже вернуть его нельзя, но всё равно отмени, чтобы сыграл кто-то другой." },
+    { q: "А если игру отменят?", a: "Если записалось мало людей или погода слишком плохая, мы отменим игру и пришлём письмо. Кредит вернётся автоматически, и у него будет ещё 7 дней. Мы возвращаем кредиты, а не деньги на карту." },
+    { q: "А если мест нет?", a: "Запишись в лист ожидания. Когда место освободится, все в списке получат письмо, и сыграет тот, кто забронирует первым." },
+    { q: "Кто может играть?", a: "Все от 18 лет, женщины и мужчины, местные и приезжие. С 15 лет можно играть с согласия родителя." },
+    { q: "Что я получу, если играю часто?", a: "XP за каждую игру. Они поднимают твой уровень, иногда открывают бесплатную игру и дают скидку на Game Pass. Всё это есть в твоём профиле." },
   ],
   partnerTitle1: "Стань",
   partnerTitle2: "партнёром.",
@@ -248,7 +253,6 @@ const ru: PlaylluStrings = {
   partnerOrganiser: "Стать организатором",
   partnerManager: "Стать City Manager",
   partnerBrand: "Предложить партнёрство",
-  closing: "Увидимся на поле.",
   allCities: "Все города",
   photoBy: "Фото",
   comingSoonBody: "Мы готовимся играть здесь. А пока посмотри города, где уже играем.",
@@ -256,7 +260,6 @@ const ru: PlaylluStrings = {
   yourCityHint: "Сначала мы открываем игры этого города. Остальные города можно смотреть в любое время.",
   chooseCity: "Выбери город",
   passCityNote: "Кредиты действуют в том городе, где куплены.",
-  creditsIn: "Кредиты: {city}",
   cityNames: { prague: "Прага", zurich: "Цюрих", bangkok: "Бангкок", "ho-chi-minh-city": "Хошимин" },
 };
 
@@ -273,9 +276,9 @@ const uk: PlaylluStrings = {
   levelsHint: "від новачка до експерта",
   howTitle: "Як це працює",
   steps: [
-    { title: "Обери гру", body: "Обери місто, потім час, формат (від 5v5 до 7v7) і рівень, що тобі підходить." },
-    { title: "Забронюй і сплати в застосунку", body: "Місце твоє одразу після оплати. Плани змінилися? Скасуй не пізніше ніж за {hours} год до початку." },
-    { title: "Приходь і грай", body: "Організатор зустріне тебе на полі з м'ячами та манішками. Приходь сам або з другом." },
+    { title: "Обери гру", body: "Обери місто й подивись, що відбувається цього тижня: час, місце, рівень і хто вже записаний." },
+    { title: "Забронюй місце", body: "Сплати карткою або кредитом, і місце твоє. Плани змінилися? Скасуй не пізніше ніж за {hours} год, і кредит повернеться." },
+    { title: "Приходь і грай", body: "Приходь сам, сама або з друзями. В організатора є м'ячі та манішки, він поділить команди й почне гру." },
   ],
   everyGame: "На кожній грі",
   included: ["Організатор на полі", "М'ячі та манішки", "Від новачка до експерта", "Експати та місцеві"],
@@ -295,13 +298,16 @@ const uk: PlaylluStrings = {
   statsBody: "Профіль оновлюється після кожної гри. Дивися свої передачі, володіння та найкращі моменти й стеж, як змінюється твоя гра за сезон.",
   faqTitle: "Запитання",
   faqs: [
-    { q: "Чи потрібна команда?", a: "Ні. Забронюй місце для себе або приведи друга. Команди складаємо на місці з усіх, хто записався." },
-    { q: "Я новачок. Можна грати?", a: "Так. Ігри відкриті для будь-якого рівня. Свій рівень ти вказуєш під час реєстрації." },
-    { q: "Які формати?", a: "5v5, 6v6 і 7v7, залежно від гри та поля. Формат указано біля кожної гри до бронювання." },
-    { q: "Що надається?", a: "На кожній грі є організатор, м'ячі та манішки. Візьми взуття для покриття та воду." },
-    { q: "Хто грає?", a: "Експати та місцеві. У Празі є ігри чеською та англійською, а також ігри для україно- та російськомовної спільноти." },
-    { q: "Як сплатити?", a: "У застосунку: карткою, а в Бангкоку ще й через PromptPay. З Game Pass на 5–20 ігор одна гра виходить дешевше." },
-    { q: "А якщо я не зможу прийти?", a: "Скасуй не пізніше ніж за {hours} год до початку, і кредит повернеться. Якщо гра не набереться, ми скасуємо її та повернемо кредит автоматично." },
+    { q: "Можна прийти самому?", a: "Так, більшість так і робить. Організатор ділить на команди всіх, хто записався. Можна привести друзів: додай їх як гостей під час бронювання." },
+    { q: "Я новачок. Можна грати?", a: "Так. Більшість ігор відкриті для будь-якого рівня. Якщо гра для певного рівня, це видно на її сторінці ще до бронювання." },
+    { q: "Як проходять ігри?", a: "Футбол: 5v5, 6v6 або 7v7, зазвичай 90 хвилин. Волейбол у Бангкоку триває дві години. Якщо команд три, дві грають, одна відпочиває, а у футболі на воротах стоять по черзі." },
+    { q: "Скільки це коштує?", a: "Гра зазвичай коштує {prague} у Празі та {bangkok} у Бангкоку. Оплата в застосунку карткою, у Бангкоку також через PromptPay. З Game Pass ти купуєш одразу від 5 до 20 ігор, і кожна виходить дешевше." },
+    { q: "Що взяти з собою?", a: "Бутси або кросівки під покриття, спортивний одяг і воду. М'ячі, манішки та воротарські рукавиці для футболу є в нас." },
+    { q: "А якщо я не зможу прийти?", a: "Скасуй не пізніше ніж за {hours} год до початку, і кредит повернеться на іншу гру. Пізніше повернути його не можна, але все одно скасуй, щоб зіграв хтось інший." },
+    { q: "А якщо гру скасують?", a: "Якщо записалося мало людей або погода надто погана, ми скасуємо гру й надішлемо лист. Кредит повернеться автоматично, і в нього буде ще 7 днів. Ми повертаємо кредити, а не гроші на картку." },
+    { q: "А якщо місць немає?", a: "Запишись у список очікування. Коли місце звільниться, усі в списку отримають лист, і зіграє той, хто забронює першим." },
+    { q: "Хто може грати?", a: "Усі від 18 років, жінки й чоловіки, місцеві та приїжджі. З 15 років можна грати за згодою батьків." },
+    { q: "Що я отримаю, якщо граю часто?", a: "XP за кожну гру. Вони піднімають твій рівень, інколи відкривають безкоштовну гру й дають знижку на Game Pass. Усе це є у твоєму профілі." },
   ],
   partnerTitle1: "Стань",
   partnerTitle2: "партнером.",
@@ -314,7 +320,6 @@ const uk: PlaylluStrings = {
   partnerOrganiser: "Стати організатором",
   partnerManager: "Стати City Manager",
   partnerBrand: "Запропонувати партнерство",
-  closing: "Побачимося на полі.",
   allCities: "Усі міста",
   photoBy: "Фото",
   comingSoonBody: "Ми готуємося грати тут. А поки подивися міста, де вже граємо.",
@@ -322,7 +327,6 @@ const uk: PlaylluStrings = {
   yourCityHint: "Спочатку ми відкриваємо ігри цього міста. Інші міста можна переглядати будь-коли.",
   chooseCity: "Обери місто",
   passCityNote: "Кредити діють у тому місті, де куплені.",
-  creditsIn: "Кредити: {city}",
   cityNames: { prague: "Прага", zurich: "Цюрих", bangkok: "Бангкок", "ho-chi-minh-city": "Хошимін" },
 };
 
@@ -331,7 +335,9 @@ const TABLES: Record<Locale, PlaylluStrings> = { en, cs, ru, uk };
 /** The table for one language, with the refund cut-off written into it. */
 export function playlluStrings(locale: Locale, refundCutoffHours: number): PlaylluStrings {
   const table = TABLES[locale];
-  const fill = (text: string) => text.replaceAll("{hours}", String(refundCutoffHours));
+  const price = (city: string) => `${creditPrice(city)} ${cityMoney(city).currency}`;
+  const fill = (text: string) =>
+    text.replaceAll("{hours}", String(refundCutoffHours)).replace("{prague}", price("prague")).replace("{bangkok}", price("bangkok"));
   return {
     ...table,
     steps: table.steps.map((step) => ({ ...step, body: fill(step.body) })),

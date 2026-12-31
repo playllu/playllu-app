@@ -31,10 +31,11 @@ import { initials } from "@/lib/roster/initials";
 import { lineupOrder } from "@/lib/roster/lineup";
 import { rosterSummary } from "@/lib/roster/summary";
 import { avatarUrl, venuePhotoUrl } from "@/lib/storage/avatar";
+import { RING_CLASS, ringFor, type Ring } from "@/lib/progress/progress";
 import { profilePhotoVersion, venuePhotoVersion } from "@/lib/storage/photoVersions";
 import type { Strings } from "@/lib/strings";
 import type { Database } from "@/lib/types/database";
-import { defaultVenuePhoto } from "@/lib/venues/defaultPhoto";
+import { defaultVenuePhoto, venuePhotoPosition } from "@/lib/venues/defaultPhoto";
 import { amenityItems, INCLUDED_AMENITIES, PITCH_AMENITIES } from "@/lib/venues/amenities";
 import { venueAddressLine, venueMapsHref } from "@/lib/venues/mapsHref";
 
@@ -54,6 +55,8 @@ interface GameScreenProps {
   locale: Locale;
   roster: Row<"game_roster_public">[];
   countries: ReadonlyMap<string, string>;
+  /** Who is past level 1, by nickname. */
+  levels: ReadonlyMap<string, number>;
   waitlist: Row<"game_waitlist_public">[];
   viewerNickname: string | null;
   organizer: GameOrganizer;
@@ -97,14 +100,16 @@ export async function GameScreen(props: GameScreenProps) {
           priority
           sizes="100vw"
           data-testid="hero-photo"
-          className="object-cover object-[50%_40%]"
+          className="object-cover"
+          style={{ objectPosition: venuePhotoPosition(photo) }}
         />
         <span aria-hidden className="absolute inset-0 bg-gradient-to-b from-ink/60 via-ink/10 to-ink" />
         <div className="relative mx-auto flex w-full max-w-[1168px] flex-col items-start gap-3 px-gutter pb-5 md:pb-9">
           <BackLink href={city ? `/${city.slug}` : "/games"} testId="game-back">
             {city ? cityName(names, city) : t.games.backToGames}
           </BackLink>
-          <h1 className="m-0 font-display text-[clamp(50px,9.5vw,116px)] leading-[0.88] text-bone [overflow-wrap:anywhere]">
+          {/* Room above the capitals: Ž and Č reach past the line, and sat on the button above. */}
+          <h1 className="m-0 pt-[0.12em] font-display text-[clamp(50px,9.5vw,116px)] leading-[0.98] text-bone [overflow-wrap:anywhere]">
             {title}
           </h1>
           {address && (
@@ -362,7 +367,7 @@ async function Organiser({ game, organizer, supabaseUrl, t }: SectionProps) {
   );
 }
 
-function Lineup({ roster, countries, waitlist, viewerNickname, organizer, supabaseUrl, locale, t, words }: SectionProps) {
+function Lineup({ roster, levels, countries, waitlist, viewerNickname, organizer, supabaseUrl, locale, t, words }: SectionProps) {
   const seats = lineupOrder(roster.map(toRosterAvatar));
   const summary = rosterSummary(seats, countries);
   const facts = [
@@ -387,6 +392,7 @@ function Lineup({ roster, countries, waitlist, viewerNickname, organizer, supaba
               key={`${seat.guestOf ?? seat.nickname ?? "guest"}-${seat.guestIndex ?? 0}-${index}`}
               seat={seat}
               country={(seat.nickname && countries.get(seat.nickname)) || null}
+              ring={ringFor(seat.nickname ? levels.get(seat.nickname) : null)}
               isOrganiser={seat.nickname !== null && seat.nickname === organizer.profile?.nickname}
               supabaseUrl={supabaseUrl}
               locale={locale}
@@ -430,6 +436,7 @@ function Lineup({ roster, countries, waitlist, viewerNickname, organizer, supaba
 async function Seat({
   seat,
   country,
+  ring,
   isOrganiser,
   supabaseUrl,
   locale,
@@ -438,6 +445,7 @@ async function Seat({
 }: {
   seat: RosterAvatar;
   country: string | null;
+  ring: Ring | null;
   isOrganiser: boolean;
   supabaseUrl: string;
   locale: Locale;
@@ -469,7 +477,7 @@ async function Seat({
         <span className="relative shrink-0">
           <span
             data-testid="roster-avatar"
-            className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-pill bg-bark text-body font-extrabold text-bone"
+            className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-pill bg-bark text-body font-extrabold text-bone ${ring ? RING_CLASS[ring] : ""}`}
           >
             {photo ? (
               <Image src={photo} alt="" width={96} height={96} loading="lazy" className="h-full w-full object-cover" />

@@ -35,7 +35,7 @@ export function CityCard({
           src={photo.src}
           alt=""
           fill
-          sizes="(min-width: 768px) 50vw, 100vw"
+          sizes="(min-width: 768px) 1000px, 100vw"
           className="object-cover"
           style={{ objectPosition: photo.position }}
         />
@@ -49,7 +49,7 @@ export function CityCard({
         </span>
       </span>
       <span className="absolute inset-x-7 bottom-7 flex flex-col gap-2 text-oat">
-        <span className="font-display text-[clamp(44px,5.4vw,76px)] leading-[0.9]">{name}</span>
+        <span className="font-display text-[clamp(44px,4vw,54px)] leading-[0.92]">{name}</span>
         <span className="text-body">
           {city.sports.map((sport) => t[sport]).join(" · ")}
           {gamesThisWeek > 0 && ` · ${pluralise(words.gamesThisWeek, gamesThisWeek, locale)}`}
@@ -69,7 +69,7 @@ export function CityCard({
     </>
   );
 
-  const shape = "relative block h-[230px] overflow-hidden rounded-[22px] bg-cocoa no-underline md:h-[420px] md:rounded-[28px]";
+  const shape = "relative block h-[230px] overflow-hidden rounded-[22px] bg-cocoa no-underline md:h-[420px] md:w-[360px] md:shrink-0 md:snap-start md:rounded-[26px]";
   if (live) {
     return (
       <Link href={`/${city.slug}`} data-testid={`city-${city.slug}`} className={shape}>

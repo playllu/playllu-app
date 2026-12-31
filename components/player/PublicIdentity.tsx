@@ -1,6 +1,7 @@
 import { isPlayllu } from "@/lib/brand";
 import { CountryWithFlag } from "@/components/flags/CountryWithFlag";
 import { profilePhotoVersion } from "@/lib/storage/photoVersions";
+import { RING_BORDER, ringFor } from "@/lib/progress/progress";
 import { initials } from "@/lib/roster/initials";
 import { avatarUrl } from "@/lib/storage/avatar";
 import { getLocale, getStrings } from "@/lib/i18n/server";
@@ -24,11 +25,14 @@ export async function PublicIdentity({
   nickname,
   photoPath,
   country,
+  level,
 }: {
   nickname: string;
   photoPath: string | null;
   /** ISO 3166-1 alpha-2, or null when unset. */
   country: string | null;
+  /** Playllu: the ring round the photo. */
+  level?: number;
 }) {
   const [t, locale] = await Promise.all([getStrings(), getLocale()]);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -65,7 +69,7 @@ export async function PublicIdentity({
     <section data-testid="public-identity" className="relative flex items-end gap-4">
       <span
         data-testid="public-avatar"
-        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-pill border-2 border-volt bg-surface-avatar text-[26px] font-bold text-volt ${
+        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-pill ${level ? `border-4 ${RING_BORDER[ringFor(level) ?? "none"]}` : "border-2 border-volt"} bg-surface-avatar text-[26px] font-bold text-volt ${
           isPlayllu() ? "h-24 w-24 md:h-28 md:w-28" : "h-20 w-20"
         }`}
       >

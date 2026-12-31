@@ -37,10 +37,17 @@ import { listMyBatches } from "@/lib/pass/queries";
 import { passHref } from "@/lib/pass/href";
 import { findCity } from "@/lib/cities/catalog";
 import { listCities } from "@/lib/cities/server";
-import { fillTemplate } from "@/lib/i18n/template";
 import { getPlaylluStrings } from "@/lib/playllu/server";
 import { cityName, cityWords } from "@/lib/playllu/strings";
 import type { Database } from "@/lib/types/database";
+import { Accomplishments } from "@/components/progress/Accomplishments";
+import { Compliments } from "@/components/progress/Compliments";
+import { CreditsCard } from "@/components/progress/CreditsCard";
+import { LevelCard } from "@/components/progress/LevelCard";
+import { TestGames } from "@/components/account/TestGames";
+import { testAccountsOn } from "@/lib/preview/testAccounts";
+import { myProgress } from "@/lib/progress/queries";
+import { progressWords } from "@/lib/progress/words";
 import { playerBadges } from "@/lib/profile/badges";
 import { profileStats } from "@/lib/profile/stats";
 import { playersMetFor } from "@/lib/profile/playersMet";
@@ -123,7 +130,7 @@ export default async function AccountPage({
    * The wallet reads are the two that are genuinely tab-specific, and they are
    * cheap enough not to be worth branching a `Promise.all` around.
    */
-  const [wallets, batches, bookings, waitlisted, capabilities] = await Promise.all([
+  const [wallets, batches, bookings, waitlisted, capabilities, progress] = await Promise.all([
     ownWallets(player.home_city),
     // The wallet broken into batches (§4.2). A single number cannot say that
     // 750 of a 900 balance runs out on the 3rd, which is the one thing a pass
@@ -133,6 +140,7 @@ export default async function AccountPage({
     // Round 16 item 12 — the Waitlist subsection under My games.
     listOwnWaitlisted(),
     appCapabilities(),
+    myProgress(),
   ]);
 
   /*
@@ -187,6 +195,7 @@ export default async function AccountPage({
           photoVersion={await profilePhotoVersion(player.photo_path)}
           country={player.country}
           createdAt={player.created_at}
+          level={progress?.level}
           locale={locale}
           t={t}
         />
@@ -243,11 +252,22 @@ export default async function AccountPage({
             wallet lost its second heading and its second card, so the space
             around it was sized for a block twice this tall.
           */}
-          {wallets.map((wallet) => (
-          <div key={wallet.city} className={`mt-6 flex flex-wrap items-center gap-3 ${isPlayllu() ? "[&>:first-child]:w-full sm:[&>:first-child]:w-auto" : ""}`}>
+          {isPlayllu() && progress && (
+            <LevelCard
+              progress={progress}
+              city={wallets[0].city}
+              cityName={wallets[0].name ?? wallets[0].city}
+              locale={locale}
+              words={progressWords(locale)}
+            />
+          )}
+          {isPlayllu() ? (
+            <CreditsCard wallets={wallets.map((wallet) => ({ ...wallet, name: wallet.name ?? wallet.city }))} batches={batches} />
+          ) : (
+          wallets.map((wallet) => (
+          <div key={wallet.city} className="mt-6 flex flex-wrap items-center gap-3">
             <CreditBalance
               city={wallet.city}
-              title={wallet.title}
               balanceCzk={wallet.balanceCzk}
               batches={batches.filter((batch) => batch.city === wallet.city)}
             />
@@ -259,7 +279,8 @@ export default async function AccountPage({
               {t.account.topupCta}
             </Link>
           </div>
-          ))}
+          )))}
+          {testAccountsOn() && progress && <TestGames />}
 
           {/*
             EVERYTHING THAT WAS UNDER "Settings" (round 16, item 14).
@@ -317,7 +338,14 @@ export default async function AccountPage({
             The page now runs wallet -> who you are -> what you have earned ->
             your details -> the account actions on them.
           */}
-          <BadgeGrid badges={badges} t={t} />
+          {progress ? (
+            <>
+              <Compliments kudos={progress.kudos} own words={progressWords(locale)} />
+              <Accomplishments items={progress.accomplishments} locale={locale} words={progressWords(locale)} />
+            </>
+          ) : (
+            <BadgeGrid badges={badges} t={t} />
+          )}
 
           {/*
             A HEADING, WHICH IT DID NOT NEED AS A TAB AND DOES NOW.
@@ -505,7 +533,7 @@ async function whereTheyPlay(
  */
 async function ownWallets(
   homeCity: string | null | undefined,
-): Promise<{ city: string; title?: string; balanceCzk: number }[]> {
+): Promise<{ city: string; name?: string; balanceCzk: number }[]> {
   if (!isPlayllu()) return [{ city: "prague", balanceCzk: await getOwnCreditBalance("prague") }];
 
   const [balances, cities, words] = await Promise.all([getOwnCreditBalances(), listCities(), getPlaylluStrings()]);
@@ -515,7 +543,7 @@ async function ownWallets(
     const city = findCity(cities, slug);
     return {
       city: slug,
-      title: city ? fillTemplate(words.creditsIn, { city: cityName(words, city) }) : undefined,
+      name: city ? cityName(words, city) : undefined,
       balanceCzk: balances.get(slug) ?? 0,
     };
   });

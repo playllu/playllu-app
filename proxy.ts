@@ -121,7 +121,7 @@ export default async function proxy(request: NextRequest) {
     const rememberedCity = request.cookies.get(CITY_COOKIE)?.value;
     const target =
       homeCity || rememberedCity
-        ? cityForward(url.pathname, url.searchParams, { homeCity, rememberedCity }, await liveCitySlugs())
+        ? cityForward(url.pathname, url.searchParams, { signedIn, homeCity, rememberedCity }, await liveCitySlugs())
         : null;
     if (target) {
       const forwarded = NextResponse.redirect(new URL(target, url.origin), 307);

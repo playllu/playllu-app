@@ -810,6 +810,10 @@ export const cs: StringsOverlay = {
         title: "Neúčast byla zrušena",
         body: "Organizátor opravil soupisku. Nic se ti nepočítá.",
       },
+      kudos_received: {
+        title: "Dostal(a) jsi pochvalu",
+        body: "Někomu ze zápasu se líbila tvoje hra. Najdeš to ve svém profilu.",
+      },
     },
   },
 

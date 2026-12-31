@@ -5,6 +5,8 @@ import { isPlayllu } from "@/lib/brand";
 import { formatMoney } from "@/lib/format";
 import { fillTemplate } from "@/lib/i18n/template";
 import { getPlaylluWords } from "@/lib/playllu/server";
+import { discountedPrice } from "@/lib/progress/progress";
+import { soldByLink } from "@/lib/pass/soldByLink";
 import { creditPrice } from "@/lib/cities/money";
 import type { PassTier } from "@/lib/pass/queries";
 import { getLocale, getStrings } from "@/lib/i18n/server";
@@ -35,11 +37,14 @@ export async function PassTierCard({
   tier,
   mostPopular,
   signedIn,
+  levelDiscount = null,
 }: {
   tier: PassTier;
   /** The one pass of the page that is tagged; see `mostPopularGames`. */
   mostPopular: boolean;
   signedIn: boolean;
+  /** Per cent off that this player's level gives them on their next pass. */
+  levelDiscount?: number | null;
 }) {
   const t = await getStrings();
 
@@ -96,7 +101,10 @@ export async function PassTierCard({
 
   if (isPlayllu()) {
     const words = await getPlaylluWords();
-    const [, amount, unit] = t.pass.tierPerGame.replace("{amount}", formatMoney(tier.perGameCzk, tier.city)).match(/^([\d\s.,]*)(.*)$/)!;
+    const off = soldByLink(tier.city, tier.games) ? null : levelDiscount;
+    const price = off ? discountedPrice(tier.priceCzk, off) : tier.priceCzk;
+    const perGame = off ? Math.round(price / tier.games) : tier.perGameCzk;
+    const [, amount, unit] = t.pass.tierPerGame.replace("{amount}", formatMoney(perGame, tier.city)).match(/^([\d\s.,]*)(.*)$/)!;
     return (
       <article
         data-testid="pass-tier"
@@ -117,7 +125,7 @@ export async function PassTierCard({
         <div className="flex items-center justify-between gap-3">
           <h2 className="m-0 text-[16px] font-extrabold text-oat">{heading}</h2>
           <span data-testid="pass-tier-discount" className="rounded-pill bg-terracotta px-3 py-0.5 text-small font-extrabold text-oat">
-            {fillTemplate(words.save, { n: discountPercent })}
+            {fillTemplate(words.save, { n: off ? String(Math.round((1 - price / anchorCzk) * 100)) : discountPercent })}
           </span>
         </div>
         <p data-testid="pass-tier-per-game" className="mb-0 mt-3 font-display leading-none">
@@ -126,7 +134,7 @@ export async function PassTierCard({
         </p>
         <p className="mb-0 mt-3 flex flex-wrap items-baseline gap-x-3">
           <span data-testid="pass-tier-price" className="text-[19px] font-extrabold text-oat">
-            {formatMoney(tier.priceCzk, tier.city)}
+            {formatMoney(price, tier.city)}
           </span>
           <span data-testid="pass-tier-anchor" className="text-body text-sand line-through">
             {formatMoney(anchorCzk, tier.city)}

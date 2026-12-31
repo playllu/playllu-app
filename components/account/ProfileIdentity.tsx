@@ -1,6 +1,7 @@
 import { isPlayllu } from "@/lib/brand";
 import { PhotoUpload } from "@/components/account/PhotoUpload";
 import { ProfileMeta } from "@/components/account/ProfileMeta";
+import { RING_BORDER, ringFor } from "@/lib/progress/progress";
 import { initials } from "@/lib/roster/initials";
 import { avatarUrl } from "@/lib/storage/avatar";
 import type { Locale } from "@/lib/i18n/locales";
@@ -49,6 +50,7 @@ export function ProfileIdentity({
   photoVersion,
   country,
   createdAt,
+  level,
   locale,
   t,
 }: {
@@ -59,6 +61,8 @@ export function ProfileIdentity({
   /** ISO 3166-1 alpha-2, or null when unset. */
   country: string | null;
   createdAt: string;
+  /** Playllu: the ring round the photo. */
+  level?: number;
   locale: Locale;
   t: Strings;
 }) {
@@ -104,7 +108,7 @@ export function ProfileIdentity({
         <PhotoUpload hasPhoto={Boolean(photoPath)} photoVersion={photoVersion}>
           <span
             data-testid="account-avatar"
-            className={`flex shrink-0 items-center justify-center overflow-hidden rounded-pill border-2 border-volt bg-surface text-2xl font-extrabold text-volt ${
+            className={`flex shrink-0 items-center justify-center overflow-hidden rounded-pill ${level ? `border-4 ${RING_BORDER[ringFor(level) ?? "none"]}` : "border-2 border-volt"} bg-surface text-2xl font-extrabold text-volt ${
               isPlayllu() ? "h-24 w-24 md:h-28 md:w-28" : "h-20 w-20"
             }`}
           >
