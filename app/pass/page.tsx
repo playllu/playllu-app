@@ -11,7 +11,11 @@ import { listPassTiers, mostPopularGames } from "@/lib/pass/queries";
 import { cityMoney } from "@/lib/cities/money";
 import { getPlaylluStrings, getPlaylluWords } from "@/lib/playllu/server";
 import { cityName } from "@/lib/playllu/strings";
-import { getStrings } from "@/lib/i18n/server";
+import { getLocale, getStrings } from "@/lib/i18n/server";
+import { fillTemplate } from "@/lib/i18n/template";
+import { soldByLink } from "@/lib/pass/soldByLink";
+import { myProgress } from "@/lib/progress/queries";
+import { progressWords } from "@/lib/progress/words";
 import { searchListing } from "@/lib/seo/site";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -49,6 +53,8 @@ export default async function PassPage({
   const { city, live } = await passCity((await searchParams)?.city);
   const [tiers, user] = await Promise.all([listPassTiers(city), getSessionUser()]);
   const popular = mostPopularGames(tiers);
+  const progress = user ? await myProgress() : null;
+  const levelDiscount = progress?.passDiscountReady && !tiers.some((tier) => soldByLink(city, tier.games)) ? progress.rules.pass_discount_percent : null;
 
   if (isPlayllu()) {
     return (
@@ -68,11 +74,16 @@ export default async function PassPage({
           </div>
         </div>
         {live.length > 1 && <PassCities cities={live} selected={city} />}
+        {levelDiscount && (
+          <p data-testid="level-discount" className="mb-0 mt-7 rounded-[18px] border border-warn/60 bg-warn/10 px-5 py-4 text-body font-bold text-oat">
+            {fillTemplate(progressWords(await getLocale()).passDiscount, { percent: String(levelDiscount) })}
+          </p>
+        )}
         <div className="mt-9 grid gap-4 md:grid-cols-6 md:gap-5" data-testid="pass-tiers">
           {tiers.map((tier, index) => (
             // Three across, then two wider ones: the design's five passes. Four stand two by two.
             <div key={tier.games} className={tiers.length !== 4 && index < 3 ? "md:col-span-2" : "md:col-span-3"}>
-              <PassTierCard tier={tier} mostPopular={tier.games === popular} signedIn={user !== null} />
+              <PassTierCard tier={tier} mostPopular={tier.games === popular} signedIn={user !== null} levelDiscount={levelDiscount} />
             </div>
           ))}
         </div>

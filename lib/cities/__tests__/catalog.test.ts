@@ -77,7 +77,7 @@ describe("isCityPath", () => {
 
 describe("cityForward", () => {
   const forward = (path: string, remembered?: string, search = "") =>
-    cityForward(path, new URLSearchParams(search), { rememberedCity: remembered }, ["prague", "vienna"]);
+    cityForward(path, new URLSearchParams(search), { signedIn: true, rememberedCity: remembered }, ["prague", "vienna"]);
 
   it("opens the remembered city from the home page and the games list", () => {
     expect(forward("/", "prague")).toBe("/prague");
@@ -86,10 +86,16 @@ describe("cityForward", () => {
 
   it("opens the account's city over the one this browser looked at before", () => {
     const player = (homeCity: string | null) =>
-      cityForward("/games", new URLSearchParams(), { homeCity, rememberedCity: "vienna" }, ["prague", "vienna"]);
+      cityForward("/games", new URLSearchParams(), { signedIn: true, homeCity, rememberedCity: "vienna" }, ["prague", "vienna"]);
     expect(player("prague")).toBe("/prague");
     expect(player(null)).toBe("/vienna");
     expect(player("zurich")).toBe("/vienna");
+  });
+
+  it("leaves a visitor without an account on the home page, and opens their last city from Games", () => {
+    const visitor = (path: string) => cityForward(path, new URLSearchParams(), { signedIn: false, rememberedCity: "vienna" }, ["prague", "vienna"]);
+    expect(visitor("/")).toBeNull();
+    expect(visitor("/games")).toBe("/vienna");
   });
 
   it("never touches a shared game link, or any other page", () => {

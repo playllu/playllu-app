@@ -34,6 +34,19 @@ export async function closeReviewAction(gameId: string): Promise<ReviewOutcome> 
   return outcome(error?.message);
 }
 
+/** What one player says about another after a game they both played. An empty list takes it back. */
+export async function giveKudosAction(gameId: string, nickname: string, kinds: readonly string[]): Promise<ReviewOutcome> {
+  const { error } = await (await createServerSupabaseClient()).rpc("give_kudos", {
+    p_game_id: gameId,
+    p_nickname: nickname,
+    p_kinds: [...kinds],
+  });
+  if (!error) return "saved";
+  if (/KUDOS_(CLOSED|NOT_TEAMMATE)/.test(error.message)) return "gone";
+  console.error("give_kudos failed", error.message);
+  return "failed";
+}
+
 function outcome(message: string | undefined): ReviewOutcome {
   if (!message) return "saved";
   return message.includes("REVIEW_NOT_ALLOWED") ? "gone" : "failed";

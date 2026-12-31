@@ -19,6 +19,10 @@ export function isForwardedPath(pathname: string): boolean {
  * Decided here it is one ordinary redirect. The page stays the authority for
  * everyone this cannot answer: no city on the account and no cookie either.
  *
+ * WITHOUT AN ACCOUNT, `/` IS THE HOME PAGE, always (Jachym, 2026-12-31: the
+ * logo took a visitor to Prague and nothing led to Bangkok). "Games" still
+ * opens the city they looked at last.
+ *
  * THE ACCOUNT WINS, in the same order as `cityToOpen`. The cookie may be from
  * before they signed in: somebody who looked at Bangkok and then signed up for
  * Prague was shown Bangkok (2026-12-31).
@@ -26,10 +30,10 @@ export function isForwardedPath(pathname: string): boolean {
 export function cityForward(
   pathname: string,
   search: URLSearchParams,
-  { homeCity, rememberedCity }: { homeCity?: string | null; rememberedCity: string | undefined },
+  { signedIn, homeCity, rememberedCity }: { signedIn: boolean; homeCity?: string | null; rememberedCity: string | undefined },
   liveSlugs: readonly string[],
 ): string | null {
-  if (!isForwardedPath(pathname)) return null;
+  if (!isForwardedPath(pathname) || (pathname === "/" && !signedIn)) return null;
   const city = [homeCity, rememberedCity].find((slug) => slug && liveSlugs.includes(slug));
   if (!city) return null;
   const query: Record<string, string[]> = {};

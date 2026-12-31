@@ -12,6 +12,11 @@ import { refundCutoffHours } from "@/lib/policy/refundCutoff";
 import { ClaimBar } from "@/components/game/ClaimBar";
 import { ShareButton } from "@/components/game/ShareButton";
 import { GameScreen } from "@/components/playllu/GameScreen";
+import { KudosPanel } from "@/components/progress/KudosPanel";
+import { kudosTeammates, lineupLevels } from "@/lib/progress/queries";
+import { initials } from "@/lib/roster/initials";
+import { avatarUrl } from "@/lib/storage/avatar";
+import { profilePhotoVersion } from "@/lib/storage/photoVersions";
 import { isPlayllu } from "@/lib/brand";
 import { gamePath } from "@/lib/games/link";
 import { effectivePitchName, venueDisplayName } from "@/lib/venues/displayName";
@@ -408,6 +413,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
   );
 
   if (isPlayllu()) {
+    const [levels, teammates] = await Promise.all([lineupLevels(game.id), hasStarted ? kudosTeammates(game.id) : []]);
     return (
       <main className="relative z-10 pb-40 md:pb-20">
         {schemaScript}
@@ -422,6 +428,7 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
           locale={locale}
           roster={roster}
           countries={rosterCountries}
+          levels={levels}
           waitlist={waitlist}
           viewerNickname={viewerNickname}
           organizer={organizer}
@@ -429,6 +436,20 @@ export default async function GameDetailPage({ params, searchParams }: GamePageP
           panels={
             <>
               {cancelledNotice}
+              {teammates.length > 0 && (
+                <KudosPanel
+                  gameId={game.id}
+                  sport={game.sport}
+                  players={await Promise.all(
+                    teammates.map(async ({ nickname, photoPath, given }) => ({
+                      nickname,
+                      given,
+                      initials: initials(nickname, t),
+                      photoUrl: avatarUrl(supabaseUrl, photoPath, await profilePhotoVersion(photoPath)),
+                    })),
+                  )}
+                />
+              )}
               {ownBooking && <YourBookingPanel booking={ownBooking.booking} city={game.city} />}
               {addGuests}
               {cancelGuests}

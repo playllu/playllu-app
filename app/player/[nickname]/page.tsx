@@ -7,6 +7,11 @@ import { ProfileCover } from "@/components/account/ProfileCover";
 import { ProfileStats } from "@/components/account/ProfileStats";
 import { PublicIdentity } from "@/components/player/PublicIdentity";
 import { getLocale, getStrings } from "@/lib/i18n/server";
+import { Accomplishments } from "@/components/progress/Accomplishments";
+import { Compliments } from "@/components/progress/Compliments";
+import { LevelBadge } from "@/components/progress/LevelBadge";
+import { publicProgress } from "@/lib/progress/queries";
+import { progressWords } from "@/lib/progress/words";
 import { playerBadges } from "@/lib/profile/badges";
 import { getPublicProfile } from "@/lib/players/publicProfile";
 
@@ -81,6 +86,8 @@ export default async function PublicPlayerPage({
    * here even though "players met" has taken its place in the row above.
    */
   const stats = { gamesPlayed: profile.gamesPlayed, hours: profile.hours, venues: profile.venues };
+  const progress = await publicProgress(profile.nickname);
+  const words = progressWords(locale);
   const badges = playerBadges({ ...stats, playersMet: profile.playersMet }, t);
 
   return (
@@ -104,6 +111,7 @@ export default async function PublicPlayerPage({
           nickname={profile.nickname}
           photoPath={profile.photoPath}
           country={profile.country}
+          level={progress?.level}
         />
         <ProfileStats stats={stats} playersMet={profile.playersMet} locale={locale} t={t} />
       </div>
@@ -122,7 +130,17 @@ export default async function PublicPlayerPage({
         t={t}
       />
 
-      <BadgeGrid badges={badges} t={t} />
+      {progress ? (
+        <>
+          <section className="mt-6 rounded-[22px] border border-hairline-strong bg-surface p-5 md:p-7">
+            <LevelBadge progress={progress} locale={locale} words={words} />
+          </section>
+          <Compliments kudos={progress.kudos} own={false} words={words} />
+          <Accomplishments items={progress.accomplishments} locale={locale} words={words} />
+        </>
+      ) : (
+        <BadgeGrid badges={badges} t={t} />
+      )}
     </main>
   );
 }

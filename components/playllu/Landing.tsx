@@ -7,6 +7,8 @@ import { CityChoice } from "@/components/playllu/CityChoice";
 import { CityCard } from "@/components/playllu/CityCard";
 import { HeroVideo } from "@/components/playllu/HeroVideo";
 import { PartnerActions } from "@/components/playllu/PartnerActions";
+import { Slider } from "@/components/playllu/Slider";
+import { GameCard } from "@/components/game/GameCard";
 import { Reel } from "@/components/playllu/Reel";
 import { ReviewPlaceholders } from "@/components/playllu/ReviewPlaceholders";
 import { SocialIcon, type Social } from "@/components/playllu/SocialIcon";
@@ -16,7 +18,9 @@ import { featuredPosts } from "@/lib/blog/posts";
 import { findCity, suggestCity, type City } from "@/lib/cities/catalog";
 import { cityPhoto } from "@/lib/cities/photos";
 import { listCities } from "@/lib/cities/server";
-import { listUpcomingGames } from "@/lib/games/queries";
+import { listPitchNamesByGame, listRostersByGame, listUpcomingGames, listVenueImagesByGame } from "@/lib/games/queries";
+import { formatGameDate } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/locales";
 import { getLocale, getStrings } from "@/lib/i18n/server";
 import { OPERATOR_CONTACT } from "@/lib/legal";
 import { getPlaylluStrings, getPlaylluWords } from "@/lib/playllu/server";
@@ -34,6 +38,7 @@ const EYEBROW = "m-0 text-small font-extrabold uppercase tracking-[0.16em]";
  * and is a different number, which is why the label says "communities".
  */
 const COMMUNITY_PLAYERS = 1500;
+const NEXT_GAMES = 6;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
@@ -80,6 +85,7 @@ export async function Landing({ showAllCities = false }: { showAllCities?: boole
             <CityChoice
               title={title}
               own={card(home)}
+              games={home.status === "live" ? <NextGames city={home.slug} locale={locale} /> : null}
               others={cities.filter((city) => city !== home).map(card)}
               startOpen={showAllCities}
             />
@@ -89,11 +95,18 @@ export async function Landing({ showAllCities = false }: { showAllCities?: boole
                 {title}
                 <p className="m-0 text-body-lg text-bark">{t.citiesHint}</p>
               </div>
-              <div className={`grid gap-4 md:gap-5 ${cities.length % 3 === 0 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-                {cities.map(card)}
-              </div>
+              <Slider label={t.citiesTitle}>{cities.map(card)}</Slider>
             </>
           )}
+          <p className="m-0 text-[11px] text-bark/70">
+            {t.photoBy}:{" "}
+            {allCities
+              .flatMap((city) => {
+                const photo = cityPhoto(city.slug);
+                return photo ? [`${cityName(t, city)}: ${photo.credit}`] : [];
+              })
+              .join(" · ")}
+          </p>
         </div>
       </section>
 
@@ -186,22 +199,36 @@ export async function Landing({ showAllCities = false }: { showAllCities?: boole
           </div>
         </div>
       </section>
-
-      <section className="bg-cocoa pb-10 pt-16 text-center md:pb-16 md:pt-28">
-        <div className={`${WRAP} flex flex-col items-center gap-7`}>
-          <Image src="/playllu/wordmark.svg" alt="Playllu" width={440} height={176} className="h-auto w-[min(440px,80%)]" />
-          <p className="m-0 font-display text-[clamp(48px,7vw,100px)] leading-[0.92]">{t.closing}</p>
-          <p className="m-0 text-[12px] text-stone">
-            {allCities
-              .flatMap((city) => {
-                const photo = cityPhoto(city.slug);
-                return photo ? [`${cityName(t, city)}: ${photo.credit}`] : [];
-              })
-              .join(" · ")}
-          </p>
-        </div>
-      </section>
     </main>
+  );
+}
+
+/** The player's own city's next games, two to a column, beside the city's card. Too much for a phone, where the card leads to them. */
+async function NextGames({ city, locale }: { city: string; locale: Locale }) {
+  const { games } = await listUpcomingGames(null, city);
+  const next = games.slice(0, NEXT_GAMES);
+  const [rosters, images, pitches] = await Promise.all([
+    listRostersByGame(next.map(({ game }) => game.id)),
+    listVenueImagesByGame(next.map(({ game }) => game)),
+    listPitchNamesByGame(next.map(({ game }) => game)),
+  ]);
+  return (
+    <div className="hidden shrink-0 snap-start auto-cols-[360px] grid-flow-col grid-rows-2 content-between gap-x-5 gap-y-4 md:grid" data-testid="next-games">
+      {next.map(({ game, bookedCount, inProgress }) => (
+        <div key={game.id}>
+          <p className="m-0 mb-1.5 text-body font-extrabold leading-tight text-cocoa">{formatGameDate(game.starts_at, locale, game.city)}</p>
+          <GameCard
+            game={game}
+            bookedCount={bookedCount}
+            live={inProgress}
+            roster={rosters.get(game.id) ?? []}
+            supabaseUrl={process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""}
+            pitchName={pitches.get(game.id)}
+            venueImagePath={images.get(game.id) ?? null}
+          />
+        </div>
+      ))}
+    </div>
   );
 }
 
