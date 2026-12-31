@@ -56,7 +56,7 @@ export const FALLBACK_CITIES: readonly City[] = [
 export const RESERVED_SLUGS: readonly string[] = [
   "account", "admin", "api", "auth", "blog", "bridge", "cities", "city", "contact", "cookies", "fonts", "game", "games",
   "locale", "login", "my-games", "notifications", "pass", "payment", "player", "privacy",
-  "reviews", "signup", "terms",
+  "reviews", "signup", "terms", "test-account",
   // Not folders: the sport prefixes `next.config.ts` already serves, and the
   // names a `<city>.playllu.com` address must leave alone.
   "football", "volleyball", "basketball", "www", "hq",

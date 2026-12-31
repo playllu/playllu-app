@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { SignupForm } from "./SignupForm";
 import { SignupScreen } from "@/components/playllu/SignupScreen";
 import { GoogleAuthBlock } from "@/components/auth/GoogleAuthBlock";
+import { TestAccountBlock } from "@/components/auth/TestAccountBlock";
 import { writeProfileFromMetadata } from "./actions";
 import { signedUpDestination } from "@/lib/analytics/gtm";
 import { getSessionUser, getCurrentPlayer } from "@/lib/auth/session";
@@ -65,6 +66,7 @@ export default async function SignupPage({
   if (!user) {
     const form = (
       <>
+        <TestAccountBlock />
         {/* p09. Gated identically to /login — see GoogleAuthBlock. */}
         <GoogleAuthBlock
           label={t.auth.googleSignUp}

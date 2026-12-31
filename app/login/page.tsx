@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "./LoginForm";
 import { GoogleAuthBlock } from "@/components/auth/GoogleAuthBlock";
+import { TestAccountBlock } from "@/components/auth/TestAccountBlock";
 import { getStrings } from "@/lib/i18n/server";
 import { searchListing } from "@/lib/seo/site";
 
@@ -61,6 +62,8 @@ export default async function LoginPage({
           deployment shows a rule with the word "or" above a form and nothing
           on the other side of it.
         */}
+        <TestAccountBlock />
+
         <GoogleAuthBlock
           label={t.auth.googleContinue}
           orLabel={t.auth.authOr}
