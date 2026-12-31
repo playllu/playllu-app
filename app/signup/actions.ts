@@ -41,7 +41,7 @@ import { completePostAuth, destinationAfterAuth } from "@/lib/auth/postAuth";
 import { withComposedPhone } from "@/lib/auth/phone";
 import type { SignupProfile } from "@/lib/auth/signupProfile";
 import { isPlayllu } from "@/lib/brand";
-import { isCityPath } from "@/lib/cities/catalog";
+import { findCity, isCityPath } from "@/lib/cities/catalog";
 import { listCities } from "@/lib/cities/server";
 import { getPlaylluWords } from "@/lib/playllu/server";
 import { submittedValues, type SubmittedValues } from "./submittedValues";
@@ -420,8 +420,11 @@ export async function finishSignup(
   });
   if (localeError) console.error("saving the email language failed", localeError.message);
 
+  // Straight to the city just chosen, rather than by way of `/games`.
+  const next = afterSignup(formData);
+  const city = isPlayllu() ? findCity(await listCities(), parsed.value.city) : null;
   // The account exists from here: the landing page reports `sign_up` once.
-  redirect(signedUpDestination(afterSignup(formData)));
+  redirect(signedUpDestination(next === "/games" && city?.status === "live" ? `/${city.slug}` : next));
 }
 
 /** The form's email language, or the page's when the field is absent or odd. */

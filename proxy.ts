@@ -1,8 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { isPlayllu } from "@/lib/brand";
 import { bridgePlan, hasSessionCookie } from "@/lib/bridge/plan";
-import { CITY_COOKIE, cityForward, liveCitySlugs } from "@/lib/cities/forward";
+import { CITY_COOKIE, cityForward, isForwardedPath, liveCitySlugs } from "@/lib/cities/forward";
 import { legacyHostRedirect } from "@/lib/legacyHost";
 
 /** Query params that carry a magic-link credential worth rescuing. */
@@ -68,6 +69,8 @@ export default async function proxy(request: NextRequest) {
 
   // Below here no sign-in credential is in the address, so forwarding loses nothing.
 
+  const signedIn = hasSessionCookie(request.cookies.getAll().map((cookie) => cookie.name));
+
   // Between our own addresses: the old one, and a city's short one.
   const plan = bridgePlan(
     {
@@ -75,7 +78,7 @@ export default async function proxy(request: NextRequest) {
       method: request.method,
       pathname: url.pathname,
       search: url.search,
-      hasSession: hasSessionCookie(request.cookies.getAll().map((cookie) => cookie.name)),
+      hasSession: signedIn,
     },
     { site: process.env.NEXT_PUBLIC_SITE_URL, oldHosts: process.env.BRIDGE_HOSTS },
   );
@@ -85,16 +88,6 @@ export default async function proxy(request: NextRequest) {
     const out = new URL(`${url.protocol}//${request.headers.get("host")}/bridge/out`);
     out.searchParams.set("next", plan.next);
     return NextResponse.redirect(out, 307);
-  }
-
-  // Playllu: someone whose city we know goes straight to its games. Temporary
-  // (307), because which city that is can change.
-  if (isPlayllu()) {
-    const remembered = request.cookies.get(CITY_COOKIE)?.value;
-    const target = remembered
-      ? cityForward(url.pathname, url.searchParams, remembered, await liveCitySlugs())
-      : null;
-    if (target) return NextResponse.redirect(new URL(target, url.origin), 307);
   }
 
   let response = NextResponse.next({ request });
@@ -120,9 +113,38 @@ export default async function proxy(request: NextRequest) {
     },
   );
 
+  // Playllu: someone whose city we know goes straight to its games. Temporary
+  // (307), because which city that is can change. A signed-in player's is on
+  // the account, which their own login reads, so it costs one short question.
+  if (isPlayllu() && isForwardedPath(url.pathname)) {
+    const homeCity = signedIn ? await accountCity(supabase) : null;
+    const rememberedCity = request.cookies.get(CITY_COOKIE)?.value;
+    const target =
+      homeCity || rememberedCity
+        ? cityForward(url.pathname, url.searchParams, { homeCity, rememberedCity }, await liveCitySlugs())
+        : null;
+    if (target) {
+      const forwarded = NextResponse.redirect(new URL(target, url.origin), 307);
+      // Reading the account may have renewed the login; losing that would sign them out.
+      for (const cookie of response.cookies.getAll()) forwarded.cookies.set(cookie);
+      return forwarded;
+    }
+  }
+
   await supabase.auth.getUser();
 
   return response;
+}
+
+/** The city on the reader's own account (RLS shows them no other row), or null when it cannot be read. */
+async function accountCity(supabase: SupabaseClient): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("players")
+    .select("home_city")
+    .abortSignal(AbortSignal.timeout(1500))
+    .maybeSingle();
+  if (error) console.error("reading the account's city failed", error.message);
+  return data?.home_city ?? null;
 }
 
 export const config = {

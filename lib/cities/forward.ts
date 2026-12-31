@@ -6,24 +6,35 @@ export { CITY_COOKIE };
 /** Addresses that mean "my games" rather than a page of their own. */
 const FORWARDED_PATHS: readonly string[] = ["/", "/games"];
 
+/** Whether an address is one of those. Asked first, so no other page pays for reading the account. */
+export function isForwardedPath(pathname: string): boolean {
+  return FORWARDED_PATHS.includes(pathname);
+}
+
 /**
  * Where a visitor whose city is already known goes, or null to carry on.
  *
  * The pages behind these addresses make the same decision, but only after they
  * have started answering, so the reader sees a loading screen and then a jump.
  * Decided here it is one ordinary redirect. The page stays the authority for
- * everyone this cannot answer: a player on a new phone, or no cookie at all.
+ * everyone this cannot answer: no city on the account and no cookie either.
+ *
+ * THE ACCOUNT WINS, in the same order as `cityToOpen`. The cookie may be from
+ * before they signed in: somebody who looked at Bangkok and then signed up for
+ * Prague was shown Bangkok (2026-12-31).
  */
 export function cityForward(
   pathname: string,
   search: URLSearchParams,
-  rememberedCity: string | undefined,
+  { homeCity, rememberedCity }: { homeCity?: string | null; rememberedCity: string | undefined },
   liveSlugs: readonly string[],
 ): string | null {
-  if (!FORWARDED_PATHS.includes(pathname) || !rememberedCity || !liveSlugs.includes(rememberedCity)) return null;
+  if (!isForwardedPath(pathname)) return null;
+  const city = [homeCity, rememberedCity].find((slug) => slug && liveSlugs.includes(slug));
+  if (!city) return null;
   const query: Record<string, string[]> = {};
   for (const key of new Set(search.keys())) query[key] = search.getAll(key);
-  return withQuery(`/${rememberedCity}`, query);
+  return withQuery(`/${city}`, query);
 }
 
 const TTL_MS = 60_000;
